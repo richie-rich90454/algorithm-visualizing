@@ -42,7 +42,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     // Only non-negative integers make sense as a sample count (a float would
     // desync the "from N samples" caption; NaN would poison the estimate).
     const raw = typeof task.samples === "number" ? task.samples : 60;
-    const samples = Number.isInteger(raw) && raw >= 0 ? raw : 60;
+    const samples = Number.isInteger(raw) && raw >= 0 ? Math.min(2000, raw) : 60;
 
     let step = 0;
 

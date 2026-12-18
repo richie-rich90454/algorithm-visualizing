@@ -50,7 +50,14 @@
  *     centripetal terms.
  */
 
-import type { AlgorithmModule, EntityState, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
+import type {
+    AlgorithmModule,
+    EntityState,
+    MetaValue,
+    VisualEdge,
+    VisualEntity,
+    VisualFrame,
+} from "@/types";
 
 interface Link {
     length: number;
@@ -91,14 +98,15 @@ function cloneDefaults(): Task {
 
 function normalize(input: unknown): Task {
     const raw = (input as Partial<Task> | null) ?? {};
-    const links = Array.isArray(raw.links) && raw.links.length > 0
-        ? raw.links.slice(0, 6).map((link) => ({
-              length: Math.max(0.05, Math.min(3, Number(link.length ?? 1))),
-              com: Math.max(0, Math.min(3, Number(link.com ?? 0.5))),
-              mass: Math.max(0.01, Math.min(50, Number(link.mass ?? 1))),
-              inertia: Math.max(0, Math.min(10, Number(link.inertia ?? 0.1))),
-          }))
-        : cloneDefaults().links;
+    const links =
+        Array.isArray(raw.links) && raw.links.length > 0
+            ? raw.links.slice(0, 6).map((link) => ({
+                  length: Math.max(0.05, Math.min(3, Number(link.length ?? 1))),
+                  com: Math.max(0, Math.min(3, Number(link.com ?? 0.5))),
+                  mass: Math.max(0.01, Math.min(50, Number(link.mass ?? 1))),
+                  inertia: Math.max(0, Math.min(10, Number(link.inertia ?? 0.1))),
+              }))
+            : cloneDefaults().links;
     const count = links.length;
     const vector = (value: unknown, fallback: number[], limit: number): number[] => {
         const source = Array.isArray(value) ? value.map(Number) : fallback;
@@ -112,7 +120,9 @@ function normalize(input: unknown): Task {
         q: vector(raw.q, DEFAULT_TASK.q, 360),
         qd: vector(raw.qd, DEFAULT_TASK.qd, 50),
         qdd: vector(raw.qdd, DEFAULT_TASK.qdd, 100),
-        gravity: Number.isFinite(raw.gravity) ? Math.max(0, Math.min(50, Number(raw.gravity))) : DEFAULT_TASK.gravity,
+        gravity: Number.isFinite(raw.gravity)
+            ? Math.max(0, Math.min(50, Number(raw.gravity)))
+            : DEFAULT_TASK.gravity,
     };
 }
 
@@ -149,7 +159,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         y: 330 - 160 * point[1],
     });
 
-    const frame = (line: number, description: string, extra: Record<string, MetaValue> = {}): VisualFrame => {
+    const frame = (
+        line: number,
+        description: string,
+        extra: Record<string, MetaValue> = {},
+    ): VisualFrame => {
         const entities: VisualEntity[] = [];
         jointPositions.forEach((point, index) => {
             const spot = screen(point);
@@ -158,7 +172,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 type: "node",
                 label: index === 0 ? "base" : `j${index}`,
                 value: [point[0], point[1]],
-                state: (index === activeJoint ? "comparing" : index < activeJoint ? "sorted" : "idle") as EntityState,
+                state: (index === activeJoint
+                    ? "comparing"
+                    : index < activeJoint
+                      ? "sorted"
+                      : "idle") as EntityState,
                 x: spot.x,
                 y: spot.y,
                 width: 0,
@@ -219,13 +237,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Read ${n} link(s), joint angles [${task.q.join(", ")}] degrees, rates, and accelerations.`);
+    yield frame(
+        0,
+        `Read ${n} link(s), joint angles [${task.q.join(", ")}] degrees, rates, and accelerations.`,
+    );
 
     let a: [number, number] = [0, task.gravity];
     let w = 0;
     let alpha = 0;
     let phi = 0;
-    yield frame(1, `Set the base velocity to zero and the base acceleration to -gravity (0, ${task.gravity}).`);
+    yield frame(
+        1,
+        `Set the base velocity to zero and the base acceleration to -gravity (0, ${task.gravity}).`,
+    );
 
     for (let i = 0; i < n; i += 1) {
         const link = task.links[i] as Link;
@@ -238,10 +262,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         alpha += task.qdd[i] as number;
         omegas[i] = w;
         alphas[i] = alpha;
-        yield frame(3, `Angular velocity w = ${w.toFixed(4)}, angular acceleration alpha = ${alpha.toFixed(4)}.`, {
-            omega: w,
-            alpha,
-        });
+        yield frame(
+            3,
+            `Angular velocity w = ${w.toFixed(4)}, angular acceleration alpha = ${alpha.toFixed(4)}.`,
+            {
+                omega: w,
+                alpha,
+            },
+        );
 
         const direction: [number, number] = [Math.cos(phi), Math.sin(phi)];
         const r: [number, number] = [link.length * direction[0], link.length * direction[1]];
@@ -254,9 +282,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             a[0] + alpha * tangential[0] - w * w * r[0],
             a[1] + alpha * tangential[1] - w * w * r[1],
         ];
-        yield frame(4, `Advance the joint acceleration: a = a + alpha x r + w x (w x r) = (${nextA[0].toFixed(3)}, ${nextA[1].toFixed(3)}).`, {
-            jointAcceleration: nextA,
-        });
+        yield frame(
+            4,
+            `Advance the joint acceleration: a = a + alpha x r + w x (w x r) = (${nextA[0].toFixed(3)}, ${nextA[1].toFixed(3)}).`,
+            {
+                jointAcceleration: nextA,
+            },
+        );
 
         const comTangential = perp(rcom);
         const aCom: [number, number] = [
@@ -267,9 +299,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         comPositions[i] = [jointPositions[i]![0] + rcom[0], jointPositions[i]![1] + rcom[1]];
         jointPositions[i + 1] = [jointPositions[i]![0] + r[0], jointPositions[i]![1] + r[1]];
         a = nextA;
-        yield frame(5, `COM acceleration of link ${i}: (${aCom[0].toFixed(3)}, ${aCom[1].toFixed(3)}) including gravity.`, {
-            comAcceleration: aCom,
-        });
+        yield frame(
+            5,
+            `COM acceleration of link ${i}: (${aCom[0].toFixed(3)}, ${aCom[1].toFixed(3)}) including gravity.`,
+            {
+                comAcceleration: aCom,
+            },
+        );
     }
 
     let forceNext: [number, number] = [0, 0];
@@ -278,24 +314,27 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const link = task.links[i] as Link;
         activeLink = i;
         activeJoint = i;
-        yield frame(6, `Inward pass, link ${i}: start from the force and moment of the distal side.`);
+        yield frame(
+            6,
+            `Inward pass, link ${i}: start from the force and moment of the distal side.`,
+        );
 
         const aCom = comAccelerations[i] as [number, number];
         const force: [number, number] = [link.mass * aCom[0], link.mass * aCom[1]];
         const inertialMoment = link.inertia * (alphas[i] as number);
         forces[i] = force;
-        yield frame(7, `F = m a_com = (${force[0].toFixed(3)}, ${force[1].toFixed(3)}), N = I alpha = ${inertialMoment.toFixed(3)}.`, {
-            force,
-            inertialMoment,
-        });
+        yield frame(
+            7,
+            `F = m a_com = (${force[0].toFixed(3)}, ${force[1].toFixed(3)}), N = I alpha = ${inertialMoment.toFixed(3)}.`,
+            {
+                force,
+                inertialMoment,
+            },
+        );
 
         const r = linkVectors[i] as [number, number];
         const rcom = comVectors[i] as [number, number];
-        const moment =
-            inertialMoment +
-            momentNext +
-            cross(rcom, force) +
-            cross(r, forceNext);
+        const moment = inertialMoment + momentNext + cross(rcom, force) + cross(r, forceNext);
         yield frame(8, `Net moment = N + N_next + c x F + r x f_next = ${moment.toFixed(4)}.`, {
             moment,
             distalForce: forceNext,
@@ -356,12 +395,12 @@ const module: AlgorithmModule = {
             "Teaching the two-pass structure before the 3D spatial-algebra form",
         ],
         references: [
-            "J. Y. S. Luh, M. W. Walker, R. P. C. Paul, \"On-Line Computational Scheme for Mechanical Manipulators\", Journal of Dynamic Systems, Measurement, and Control, 1980",
+            'J. Y. S. Luh, M. W. Walker, R. P. C. Paul, "On-Line Computational Scheme for Mechanical Manipulators", Journal of Dynamic Systems, Measurement, and Control, 1980',
             "R. Featherstone, Rigid Body Dynamics Algorithms, Springer, 2008",
             "J. J. Craig, Introduction to Robotics: Mechanics and Control, Chapter 6",
         ],
         workedExample:
-            "Hold the three-link arm still at q = (0, 0, 0) pointing horizontally. Every link has a_com = (0, 9.81), so F_i = (0, m_i 9.81). The moment at joint 0 is the sum of c_i x F_i and distal terms, which for a horizontal chain is negative for each weight, so the holding torque is positive and grows with the total mass times the distances. Setting qd and qdd to zero makes the result exactly the gradient of the potential energy.",
+            "Hold the three-link arm still at q = (0, 0, 0) pointing horizontally. Every link has a_com = (0, 9.81), so F_i = (0, m_i 9.81). The moment at joint 0 is the sum of c_i x F_i and distal terms, which for a horizontal chain is positive for each weight, so the holding torque is positive and grows with the total mass times the distances. Setting qd and qdd to zero makes the result exactly the gradient of the potential energy.",
     },
 };
 

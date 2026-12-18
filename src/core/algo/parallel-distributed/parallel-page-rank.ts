@@ -72,7 +72,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? task.damping
             : 0.85;
     const iterations =
-        typeof task.iterations === "number" ? Math.max(1, Math.floor(task.iterations)) : 30;
+        typeof task.iterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.iterations)))
+            : 30;
     const tol = typeof task.tol === "number" && task.tol > 0 ? task.tol : 1e-10;
 
     const outDegree = new Array<number>(n).fill(0);

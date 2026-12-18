@@ -60,7 +60,10 @@ function makeCells(values: number[], active = -1): VisualEntity[] {
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { iterations?: number } | null) ?? {};
-    const iterations = typeof task.iterations === "number" ? task.iterations : 15;
+    const iterations =
+        typeof task.iterations === "number"
+            ? Math.max(1, Math.min(200, Math.floor(task.iterations)))
+            : 15;
 
     let step = 0;
     const energies: number[] = [];

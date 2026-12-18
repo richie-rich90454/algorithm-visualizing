@@ -67,10 +67,12 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { replicas?: number; entries?: number[]; failAfter?: number } | null) ?? {};
-    const replicas = typeof task.replicas === "number" ? Math.max(3, Math.floor(task.replicas)) : 5;
+    const replicas = Number.isFinite(task.replicas)
+        ? Math.min(9, Math.max(3, Math.floor(task.replicas as number)))
+        : 5;
     const entries: number[] =
         Array.isArray(task.entries) && task.entries.length > 0
-            ? task.entries.map((value) => Number(value) || 0)
+            ? task.entries.slice(0, 12).map((value) => Number(value) || 0)
             : [1, 2, 3, 4, 5];
     const failAfter =
         typeof task.failAfter === "number"

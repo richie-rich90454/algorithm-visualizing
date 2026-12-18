@@ -60,7 +60,8 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { array?: number[] } | null) ?? {};
-    const arr = [...(task.array ?? [7, 2, 9, 1, 5, 8, 3])];
+    // Cap the copy so a huge input cannot blow the recursion stack.
+    const arr = [...(task.array ?? [7, 2, 9, 1, 5, 8, 3])].slice(0, 64);
 
     let step = 0;
 

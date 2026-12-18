@@ -97,7 +97,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         totalProbes,
         survivors: active.filter(Boolean).length,
         active: active.slice(),
-        leader: active.filter(Boolean).length === 1 ? ids[active.indexOf(true)] ?? -1 : -1,
+        leader: active.filter(Boolean).length === 1 ? (ids[active.indexOf(true)] ?? -1) : -1,
         ...extra,
     });
 
@@ -160,9 +160,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const own = ids[i] ?? 0;
             let beatsAll = true;
             for (let d = 1; d <= distance; d += 1) {
-                const right = ids[(i + d) % n] ?? 0;
-                const left = ids[(i - d + n) % n] ?? 0;
-                if (right > own || left > own) {
+                const rightIndex = (i + d) % n;
+                const leftIndex = (i - d + n) % n;
+                const right = ids[rightIndex] ?? 0;
+                const left = ids[leftIndex] ?? 0;
+                // Duplicate identifiers are broken by ring position, so exactly
+                // one candidate survives even when ids repeat.
+                const rightWins = right > own || (right === own && rightIndex > i);
+                const leftWins = left > own || (left === own && leftIndex > i);
+                if (rightWins || leftWins) {
                     beatsAll = false;
                     break;
                 }
@@ -221,7 +227,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(ids, active, empty),
         edges,
-        description: n === 0 ? "The ring is empty." : `Process ${leader} is the unique surviving candidate and wins the election with ${totalProbes} probe message(s).`,
+        description:
+            n === 0
+                ? "The ring is empty."
+                : `Process ${leader} is the unique surviving candidate and wins the election with ${totalProbes} probe message(s).`,
         codeLineNumber: 6,
         layout: "graph",
         meta: meta(phase, distance, 0, totalProbes, { leader }),

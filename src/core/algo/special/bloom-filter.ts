@@ -58,9 +58,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { keys?: string[]; m?: number; probe?: string } | null) ?? {};
     const keys = task.keys ?? ["apple", "banana", "cherry"];
     // Only positive integers size the bit array (`new Array` throws on
-    // floats/NaN).
+    // floats/NaN); cap it so a huge m cannot allocate an enormous array.
     const rawM = typeof task.m === "number" ? task.m : 20;
-    const m = Number.isInteger(rawM) && rawM > 0 ? rawM : 20;
+    const m = Number.isInteger(rawM) && rawM > 0 ? Math.min(1024, rawM) : 20;
     const probe = task.probe ?? "banana";
 
     let step = 0;

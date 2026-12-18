@@ -61,8 +61,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   [6, 2, 7],
               ]
     ).slice(0, 5) as B[];
+    // The merge assumes each building list is sorted by left edge.
+    bs.sort((p, q) => p[0] - q[0]);
     const xs: number[] = [];
-    for (const [l, , r] of bs) for (let x = l; x <= r; x += 1) if (!xs.includes(x)) xs.push(x);
+    for (const [l, , r] of bs)
+        for (let x = l; x <= r && xs.length < 200; x += 1) if (!xs.includes(x)) xs.push(x);
     xs.sort((p, q) => p - q);
     const heightAt = (x: number): number =>
         bs.reduce((m, [l, h, r]) => (x >= l && x < r ? Math.max(m, h) : m), 0);

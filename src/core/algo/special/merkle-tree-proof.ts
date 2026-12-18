@@ -18,70 +18,66 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ? (cfg.leaves as string[]).slice(0, 8)
             : ["a", "b", "c", "d"];
     while (leaves.length % 2 === 1) leaves.push(leaves[leaves.length - 1] ?? "");
-    while (leaves.length < 4) leaves.push(leaves[leaves.length - 1] ?? "");
+    if (leaves.length < 2) leaves.push(leaves[0] ?? "");
     const prove = Math.max(0, Math.min(leaves.length - 1, cfg.prove ?? 2));
-    const lh = leaves.map((l) => h(l));
-    const l0 = h(lh[0] + lh[1]);
-    const l1 = h(lh[2] + lh[3]);
-    const root = h(l0 + l1);
-    const sib = prove < 2 ? (prove === 0 ? lh[1] : lh[0]) : prove === 2 ? lh[3] : lh[2];
-    const upper = prove < 2 ? l1 : l0;
-    const ids = { root: "n-root", l0: "n-l0", l1: "n-l1" };
-    const leafId = (i: number): string => `n-leaf-${i}`;
+
+    // Level 0 is the leaves; each higher level hashes adjacent pairs (an odd
+    // tail duplicates its last hash).
+    const levels: string[][] = [leaves.map((l) => h(l))];
+    while ((levels[levels.length - 1]?.length ?? 0) > 1) {
+        const prev = levels[levels.length - 1] as string[];
+        const next: string[] = [];
+        for (let i = 0; i < prev.length; i += 2) {
+            next.push(h((prev[i] ?? "") + (prev[i + 1] ?? prev[i] ?? "")));
+        }
+        levels.push(next);
+    }
+    const top = levels.length - 1;
+    const root = levels[top]?.[0] ?? "";
+
+    // Sibling hash at each level along the root-to-leaf path.
+    const path: Array<{ hash: string; side: "left" | "right" }> = [];
+    let index = prove;
+    for (let level = 0; level < top; level += 1) {
+        const row = levels[level] as string[];
+        const sibling = row[index ^ 1] ?? row[index] ?? "";
+        path.push({ hash: sibling, side: index % 2 === 0 ? "right" : "left" });
+        index = Math.floor(index / 2);
+    }
+
+    let recomputed = levels[0]?.[prove] ?? "";
+    for (const { hash, side } of path) {
+        recomputed = side === "right" ? h(recomputed + hash) : h(hash + recomputed);
+    }
+    const check = recomputed === root;
+
     let step = 0;
     const frame = (hot: Set<string>, desc: string): VisualFrame => {
-        const st = (id: string): EntityState =>
-            hot.has(id) ? "comparing" : id === ids.root ? "sorted" : "idle";
-        const entities: VisualEntity[] = [
-            {
-                id: ids.root,
-                type: "node" as const,
-                label: root.slice(0, 6),
-                value: root,
-                state: st(ids.root),
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 0,
-                metadata: { parentId: "root", depth: 0 },
-            },
-            {
-                id: ids.l0,
-                type: "node" as const,
-                label: (l0 ?? "").slice(0, 6),
-                value: l0 ?? "",
-                state: st(ids.l0),
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 0,
-                metadata: { parentId: ids.root, depth: 1 },
-            },
-            {
-                id: ids.l1,
-                type: "node" as const,
-                label: (l1 ?? "").slice(0, 6),
-                value: l1 ?? "",
-                state: st(ids.l1),
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 0,
-                metadata: { parentId: ids.root, depth: 1 },
-            },
-            ...lh.map((v, i) => ({
-                id: leafId(i),
-                type: "node" as const,
-                label: `${leaves[i]}:${v.slice(0, 4)}`,
-                value: v,
-                state: st(leafId(i)),
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 0,
-                metadata: { parentId: i < 2 ? ids.l0 : ids.l1, depth: 2 },
-            })),
-        ];
+        const entities: VisualEntity[] = [];
+        for (let level = top; level >= 0; level -= 1) {
+            (levels[level] as string[]).forEach((value, i) => {
+                const id = level === top ? "n-root" : `n-${level}-${i}`;
+                entities.push({
+                    id,
+                    type: "node" as const,
+                    label: level === 0 ? `${leaves[i]}:${value.slice(0, 4)}` : value.slice(0, 6),
+                    value,
+                    state: (hot.has(id)
+                        ? "comparing"
+                        : level === top
+                          ? "sorted"
+                          : "idle") as EntityState,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: {
+                        parentId: level === top ? "root" : `n-${level + 1}-${Math.floor(i / 2)}`,
+                        depth: top - level,
+                    },
+                });
+            });
+        }
         return {
             stepNumber: step,
             entities,
@@ -92,31 +88,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             meta: { root, proved: leaves[prove] },
         };
     };
+
     yield frame(
         new Set(),
-        `Leaves hash to ${lh.map((v) => v.slice(0, 4)).join(" ")}; parents link via metadata.parentId.`,
+        `Leaves hash to ${(levels[0] as string[]).map((v) => v.slice(0, 4)).join(" ")}; parents link via metadata.parentId.`,
     );
     step += 1;
+    for (let level = 1; level < top; level += 1) {
+        yield frame(
+            new Set((levels[level] as string[]).map((_v, i) => `n-${level}-${i}`)),
+            `Level ${level}: ${(levels[level] as string[]).map((v) => v.slice(0, 6)).join(" ")}.`,
+        );
+        step += 1;
+    }
     yield frame(
-        new Set([ids.l0, ids.l1]),
-        `Level 1: h(ab)=${(l0 ?? "").slice(0, 6)}, h(cd)=${(l1 ?? "").slice(0, 6)}.`,
-    );
-    step += 1;
-    yield frame(
-        new Set([ids.root]),
+        new Set(["n-root"]),
         `Root ${root.slice(0, 8)} published; leaves can now be proven without revealing.`,
     );
     step += 1;
-    const pair = prove < 2 ? h(lh[0] + lh[1]) : h(lh[2] + lh[3]);
-    const check = h(prove < 2 ? pair + upper : upper + pair) === root;
     yield frame(
-        new Set([leafId(prove)]),
-        `Proof for "${leaves[prove]}": siblings [${(sib ?? "").slice(0, 6)}, ${(upper ?? "").slice(0, 6)}].`,
+        new Set([`n-0-${prove}`]),
+        `Proof for "${leaves[prove]}": siblings [${path.map((p) => p.hash.slice(0, 6)).join(", ")}].`,
     );
     step += 1;
     yield frame(
-        new Set([leafId(prove), ids.root]),
-        `Recomputed root matches: ${check} — inclusion proven in 2 hashes.`,
+        new Set([`n-0-${prove}`, "n-root"]),
+        `Recomputed root matches: ${check} — inclusion proven in ${path.length} hash(es).`,
     );
 }
 
