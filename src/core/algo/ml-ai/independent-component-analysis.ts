@@ -25,7 +25,12 @@ function normalize(w: number[]): number[] {
 }
 
 /** Run FastICA on whitened samples (rows) with the given number of components. */
-export function fastIca(X: number[][], components: number, maxIter: number, tolerance = 1e-6): IcaResult {
+export function fastIca(
+    X: number[][],
+    components: number,
+    maxIter: number,
+    tolerance = 1e-6,
+): IcaResult {
     const dim = X[0]?.length ?? 0;
     const result: number[][] = [];
     const iterations: number[] = [];
@@ -69,17 +74,14 @@ export function fastIca(X: number[][], components: number, maxIter: number, tole
     return { components: result, iterations, history };
 }
 
-function makeCells(
-    result: IcaResult,
-    component: number,
-    revealed: number,
-): VisualEntity[] {
+function makeCells(result: IcaResult, component: number, revealed: number): VisualEntity[] {
     const trace = result.history[component] ?? [];
     const entities: VisualEntity[] = [];
     trace.forEach((w, iteration) => {
         w.forEach((value, j) => {
             const shown = iteration <= revealed;
-            const state: EntityState = iteration === revealed ? "comparing" : shown ? "sorted" : "idle";
+            const state: EntityState =
+                iteration === revealed ? "comparing" : shown ? "sorted" : "idle";
             entities.push({
                 id: `cell-${component}-${iteration}-${j}`,
                 type: "cell",
@@ -98,14 +100,27 @@ function makeCells(
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { samples?: number[][]; components?: number; maxIter?: number } | null
-    ) ?? {};
-    const samples: number[][] = Array.isArray(task.samples) && task.samples.length > 0
-        ? task.samples
-        : [[1, 0.2], [-1, -0.3], [0.5, 1], [-0.4, -1.2], [1.2, 0.1], [-1.1, 0.4]];
-    const components = typeof task.components === "number" ? Math.max(1, Math.floor(task.components)) : 2;
-    const maxIter = typeof task.maxIter === "number" ? Math.max(1, Math.floor(task.maxIter)) : 50;
+    const task =
+        (input as { samples?: number[][]; components?: number; maxIter?: number } | null) ?? {};
+    const samples: number[][] =
+        Array.isArray(task.samples) && task.samples.length > 0
+            ? task.samples
+            : [
+                  [1, 0.2],
+                  [-1, -0.3],
+                  [0.5, 1],
+                  [-0.4, -1.2],
+                  [1.2, 0.1],
+                  [-1.1, 0.4],
+              ];
+    const components =
+        typeof task.components === "number"
+            ? Math.min(64, Math.max(1, Math.floor(task.components)))
+            : 2;
+    const maxIter =
+        typeof task.maxIter === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIter)))
+            : 50;
     const result = fastIca(samples, components, maxIter);
     const dim = samples[0]?.length ?? 0;
     const maxTrace = Math.max(0, ...result.history.map((h) => h.length - 1));
@@ -118,7 +133,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `FastICA on ${samples.length} whitened samples: ${components} component(s) via the cubic fixed point (teaching core).`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: maxTrace + 1, cols: dim, samples: samples.length, components, dim, component: 0 },
+        meta: {
+            rows: maxTrace + 1,
+            cols: dim,
+            samples: samples.length,
+            components,
+            dim,
+            component: 0,
+        },
     };
     step += 1;
 
@@ -166,7 +188,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(result, components - 1, (result.history[components - 1]?.length ?? 1) - 1),
+        entities: makeCells(
+            result,
+            components - 1,
+            (result.history[components - 1]?.length ?? 1) - 1,
+        ),
         edges: [],
         description: "Stopped when the direction changed less than the tolerance.",
         codeLineNumber: 5,
@@ -177,12 +203,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(result, components - 1, (result.history[components - 1]?.length ?? 1) - 1),
+        entities: makeCells(
+            result,
+            components - 1,
+            (result.history[components - 1]?.length ?? 1) - 1,
+        ),
         edges: [],
         description: `Done: ${components} component(s) found in ${result.iterations.reduce((a, b) => a + b, 0)} total iterations.`,
         codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: maxTrace + 1, cols: dim, components, dim, iterations: result.iterations, componentsFound: result.components.map((w) => w.join(", ")), done: true },
+        meta: {
+            rows: maxTrace + 1,
+            cols: dim,
+            components,
+            dim,
+            iterations: result.iterations,
+            componentsFound: result.components.map((w) => w.join(", ")),
+            done: true,
+        },
     };
 }
 
@@ -216,7 +254,14 @@ const module: AlgorithmModule = {
     category: "ml-ai",
     complexity: { time: "O(n*d*iterations*k)", space: "O(k*d)" },
     defaultInput: {
-        samples: [[1, 0.2], [-1, -0.3], [0.5, 1], [-0.4, -1.2], [1.2, 0.1], [-1.1, 0.4]],
+        samples: [
+            [1, 0.2],
+            [-1, -0.3],
+            [0.5, 1],
+            [-0.4, -1.2],
+            [1.2, 0.1],
+            [-1.1, 0.4],
+        ],
         components: 2,
         maxIter: 50,
     },

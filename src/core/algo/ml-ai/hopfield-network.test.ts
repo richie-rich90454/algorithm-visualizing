@@ -80,6 +80,14 @@ describe("Hopfield Network", () => {
         expect(generator.next().done).toBe(true);
     });
 
+    it("defaults the probe to the pattern width", () => {
+        const frames = [...mod.run({ patterns: [[1, -1, 1]], steps: 6 })];
+        const final = frames.at(-1)!.meta["state"] as number[];
+        expect(final.length).toBe(3);
+        expect(final.every((v) => v === 1 || v === -1)).toBe(true);
+        expect(Number.isFinite(Number(frames.at(-1)!.meta["energy"]))).toBe(true);
+    });
+
     it("stops at the first converged sweep", () => {
         const frames = [...mod.run({ patterns: [[1, 1]], probe: [1, 1], steps: 10 })];
         const stops = frames.filter((frame) => frame.codeLineNumber === 6);

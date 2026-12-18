@@ -56,7 +56,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const targets = (task.targets ?? [1, 3, 2, 5, 4]).slice();
     const tau = typeof task.tau === "number" ? Math.min(1, Math.max(0, task.tau)) : 0.7;
     const maxIterations =
-        typeof task.maxIterations === "number" ? Math.max(1, Math.floor(task.maxIterations)) : 20;
+        typeof task.maxIterations === "number"
+            ? Math.min(1000, Math.max(1, Math.floor(task.maxIterations)))
+            : 20;
     const n = targets.length;
     let expectile = n > 0 ? targets.reduce((a, v) => a + v, 0) / n : 0;
 

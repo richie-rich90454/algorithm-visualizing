@@ -129,8 +129,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         Array.isArray(task.points) && task.points.length > 0
             ? task.points
             : [1, 1.1, 1.2, 1.3, 1.4, 2, 50];
-    const trees = Math.max(1, Math.floor(task.trees ?? 8));
-    const heightLimit = Math.max(1, Math.floor(task.heightLimit ?? 4));
+    // shortcut: caps keep the tree count and recursion depth bounded, raise them for larger runs.
+    const trees = Math.min(64, Math.max(1, Math.floor(task.trees ?? 8)));
+    const heightLimit = Math.min(64, Math.max(1, Math.floor(task.heightLimit ?? 4)));
     const seed = Math.floor(task.seed ?? 42);
     const forestInput: ForestInput = { points, trees, heightLimit, seed };
     const forest = buildForest(forestInput);

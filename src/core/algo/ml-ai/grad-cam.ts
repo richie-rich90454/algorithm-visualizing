@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const alpha = Array.from({ length: channels }, (_v, c) => {
         let sum = 0;
         for (let p = 0; p < positions; p += 1) sum += classifierWeights[c]?.[p] ?? 0;
-        return sum / positions;
+        return positions > 0 ? sum / positions : 0;
     });
 
     const weightedSum = new Array<number>(positions).fill(0);
@@ -104,8 +104,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const relu = weightedSum.map((value) => Math.max(0, value));
-    const max = Math.max(...relu);
-    const min = Math.min(...relu);
+    const max = relu.length > 0 ? Math.max(...relu) : 0;
+    const min = relu.length > 0 ? Math.min(...relu) : 0;
     const heatmap = relu.map((value) => (max - min > 1e-12 ? (value - min) / (max - min) : 0));
 
     const base = {

@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(rates, steps - 1, true),
         edges: [],
-        description: `Schedule complete: peak ${maxLr} at step ${warmup - 1}, decaying to ${(rates[steps - 1] ?? 0).toFixed(6)}.`,
+        description: `Schedule complete: peak ${maxLr} at step ${warmup > 0 ? warmup - 1 : 0}, decaying to ${(rates[steps - 1] ?? 0).toFixed(6)}.`,
         codeLineNumber: 5,
         layout: "array",
         meta: {

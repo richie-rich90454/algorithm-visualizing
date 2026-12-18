@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: nodes(outputs, state("active")),
+        entities: nodes(z, state("active")),
         edges: adjacencyEdges(adjacency, "idle"),
         description: "Multiply the aggregated features by the learned weight matrix.",
         codeLineNumber: 4,

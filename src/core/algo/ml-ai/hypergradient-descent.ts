@@ -42,7 +42,7 @@ export function hypergradientHistory(options: HypergradientOptions = {}): Hyperg
     const beta = options.beta ?? 0.05;
     const etaMin = options.etaMin ?? 1e-4;
     const etaMax = options.etaMax ?? 1.5;
-    const steps = Math.max(1, Math.floor(options.steps ?? 8));
+    const steps = Math.min(1000, Math.max(1, Math.floor(options.steps ?? 8)));
 
     let w = options.w0 ?? 5;
     let eta = Math.min(etaMax, Math.max(etaMin, options.eta0 ?? 0.1));
@@ -66,7 +66,11 @@ export function hypergradientHistory(options: HypergradientOptions = {}): Hyperg
 }
 
 /** Build the step table, revealing rows up to `visible` and highlighting one column. */
-function makeCells(history: HypergradientStep[], visible: number, activeCol: number): VisualEntity[] {
+function makeCells(
+    history: HypergradientStep[],
+    visible: number,
+    activeCol: number,
+): VisualEntity[] {
     const columns = ["w", "g", "eta", "loss"];
     const entities: VisualEntity[] = [];
     history.slice(0, visible).forEach((row, r) => {
@@ -142,7 +146,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: `Adapt the step: eta = ${prev.eta.toFixed(4)} + beta * ${(row.gradient * prev.gradient).toFixed(4)} = ${row.eta.toFixed(4)}.`,
             codeLineNumber: 3,
             layout: "grid",
-            meta: { target, step: row.step, eta: row.eta, hypergradient: row.gradient * prev.gradient },
+            meta: {
+                target,
+                step: row.step,
+                eta: row.eta,
+                hypergradient: row.gradient * prev.gradient,
+            },
         };
         step += 1;
 
@@ -200,7 +209,15 @@ const module: AlgorithmModule = {
     name: "Hypergradient Descent",
     category: "ml-ai",
     complexity: { time: "O(steps)", space: "O(steps)" },
-    defaultInput: { w0: 5, target: 0, eta0: 0.1, beta: 0.05, etaMin: 0.0001, etaMax: 1.5, steps: 8 },
+    defaultInput: {
+        w0: 5,
+        target: 0,
+        eta0: 0.1,
+        beta: 0.05,
+        etaMin: 0.0001,
+        etaMax: 1.5,
+        steps: 8,
+    },
     visualType: "grid",
     run,
     pseudocode: [

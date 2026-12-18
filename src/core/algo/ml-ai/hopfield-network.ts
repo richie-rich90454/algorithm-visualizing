@@ -38,7 +38,7 @@ export function energyOf(weights: number[][], state: number[]): number {
     let sum = 0;
     for (let i = 0; i < state.length; i += 1) {
         for (let j = 0; j < state.length; j += 1) {
-            sum += weights[i]![j]! * state[i]! * state[j]!;
+            sum += (weights[i]?.[j] ?? 0) * state[i]! * state[j]!;
         }
     }
     return -0.5 * sum;
@@ -73,7 +73,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
               ];
     const n = patterns[0]?.length ?? 4;
     const probe: number[] =
-        Array.isArray(task.probe) && task.probe.length === n ? task.probe : [1, 1, 1, -1];
+        Array.isArray(task.probe) && task.probe.length === n
+            ? task.probe
+            : Array.from({ length: n }, (_v, i) => (i === n - 1 ? -1 : 1));
     const steps = Math.min(500, Math.max(1, Math.floor(task.steps ?? 8)));
     const weights = hebbianWeights(patterns);
     const state = probe.slice();

@@ -177,7 +177,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
             }
             if (chosen < 0) {
-                chosen = points.length - 1;
+                for (let i = points.length - 1; i >= 0; i -= 1) {
+                    if (!centers.includes(i)) {
+                        chosen = i;
+                        break;
+                    }
+                }
             }
         }
         if (chosen < 0) {

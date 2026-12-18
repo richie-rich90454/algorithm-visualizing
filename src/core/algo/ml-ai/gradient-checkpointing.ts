@@ -110,7 +110,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: bars(layers, [], []),
         edges: [],
-        description: `Choose k = ceil(sqrt(${layers})) = ${k}.`,
+        description:
+            segment === undefined
+                ? `Choose k = ceil(sqrt(${layers})) = ${k}.`
+                : `Choose k = the requested segment length = ${k}.`,
         codeLineNumber: 1,
         layout: "array",
         meta: { phase: "choose", layers, k, checkpoints, maxRecompute, recompute: [] },
