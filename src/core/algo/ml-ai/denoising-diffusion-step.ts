@@ -61,11 +61,10 @@ function makeEntities(values: number[], label: string, state: EntityState): Visu
 
 /** The one-step diffusion generator. */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (
-        input as { signal?: number[]; alpha?: number; seed?: number } | null
-    ) ?? {};
+    const task = (input as { signal?: number[]; alpha?: number; seed?: number } | null) ?? {};
     const signal: number[] = task.signal ?? [-2, -1, 0, 1, 2, 3];
-    const alpha = typeof task.alpha === "number" ? Math.min(0.999, Math.max(0.001, task.alpha)) : 0.8;
+    const alpha =
+        typeof task.alpha === "number" ? Math.min(0.999, Math.max(0.001, task.alpha)) : 0.8;
     const seed = typeof task.seed === "number" ? Math.floor(task.seed) : 17;
     const random = mulberry32(seed);
     const sqrtAlpha = Math.sqrt(alpha);
@@ -171,7 +170,7 @@ const module: AlgorithmModule = {
             "Song and Ermon, Generative Modeling by Estimating Gradients, 2019",
         ],
         workedExample:
-            "For a clean value 2, alpha 0.8, and noise 0.5, the forward value is sqrt(0.8)*2 + sqrt(0.2)*0.5 about 1.890. The reverse step subtracts sqrt(0.2)*0.5 and divides by sqrt(0.8), returning 2 exactly.",
+            "For a clean value 2, alpha 0.8, and noise 0.5, the forward value is sqrt(0.8)*2 + sqrt(0.2)*0.5 about 2.012. The reverse step subtracts sqrt(0.2)*0.5 and divides by sqrt(0.8), returning 2 exactly.",
     },
     id: "denoising-diffusion-step",
     name: "Denoising Diffusion Step",

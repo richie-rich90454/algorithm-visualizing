@@ -207,7 +207,7 @@ const module: AlgorithmModule = {
     complexity: { time: "O(T d)", space: "O(T d)" },
     defaultInput: {
         alphaBars: [1, 0.64, 0.36, 0.16],
-        xT: [1.1398, -0.6249],
+        xT: [1.166606, -0.674955],
         noise: [0.4, -0.3],
     },
     visualType: "array",

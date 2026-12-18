@@ -115,7 +115,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step++,
         entities: bars(schedule, "schedule", "idle"),
         edges: [],
-        description: `Variance schedule over ${steps} reverse step(s): alpha-bar from ${(schedule[steps] ?? 0).toFixed(4)} down to ${(schedule[0] ?? 0).toFixed(4)}.`,
+        description: `Variance schedule over ${steps} reverse step(s): alpha-bar from ${(schedule[0] ?? 0).toFixed(4)} down to ${(schedule[steps] ?? 0).toFixed(4)}.`,
         codeLineNumber: 0,
         layout: "array",
         meta: {

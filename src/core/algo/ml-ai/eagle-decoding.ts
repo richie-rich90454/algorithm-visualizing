@@ -328,7 +328,7 @@ const module: AlgorithmModule = {
             "Leviathan, Kalman, Matias, Fast Inference from Transformers via Speculative Decoding, ICML 2023",
         ],
         workedExample:
-            "With prompt [0], the draft root token 1 matches the target's first prediction. Its child 2 and grandchild 3 also match, while the sibling 5 does not. Four tokens including the target bonus are emitted in one verification pass instead of four separate decoding steps.",
+            "With prompt [0], the draft root token 1 matches the target's first prediction. Its child 2 and grandchild 3 also match, and so does the next node 8, while the sibling 5 does not. Five tokens including the target bonus are emitted in one verification pass instead of five separate decoding steps.",
     },
     id: "eagle-decoding",
     name: "EAGLE Speculative Decoding",
