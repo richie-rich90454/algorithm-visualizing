@@ -20,7 +20,10 @@ const ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
 type Squares = [string[], string[], string[], string[]];
 
 function clean(text: string): string {
-    return text.toUpperCase().replace(/J/g, "I").replace(/[^A-Z]/g, "");
+    return text
+        .toUpperCase()
+        .replace(/J/g, "I")
+        .replace(/[^A-Z]/g, "");
 }
 
 function square(keyword: string): string[] {
@@ -112,10 +115,36 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     const cipherPairs: string[] = [];
+    yield {
+        stepNumber: 1,
+        entities: makeCells(sq, new Set()),
+        edges: [],
+        description: `Padded plaintext ${padded}; processing ${padded.length / 2} pair(s).`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...base, phase: "pad", ciphertext: "" },
+    };
+    let step = 2;
     for (let i = 0; i < padded.length; i += 2) {
         const pair = (padded[i] ?? "A") + (padded[i + 1] ?? "A");
         const [x, y, r1, c1, r2, c2] = encipherPair(sq, pair);
         cipherPairs.push(x + y);
+        const located = new Set([`cell-${r1}-${c1}`, `cell-${5 + r2}-${5 + c2}`]);
+        yield {
+            stepNumber: step,
+            entities: makeCells(sq, located),
+            edges: [],
+            description: `Pair ${i / 2}: ${pair[0]} at (${r1}, ${c1}) and ${pair[1]} at (${r2}, ${c2}) in the diagonal squares.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "locate",
+                digraph: i / 2,
+                ciphertext: cipherPairs.slice(0, -1).join(""),
+            },
+        };
+        step += 1;
         const active = new Set([
             `cell-${r1}-${c1}`,
             `cell-${5 + r2}-${5 + c2}`,
@@ -123,7 +152,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             `cell-${5 + r2}-${c1}`,
         ]);
         yield {
-            stepNumber: i / 2 + 1,
+            stepNumber: step,
             entities: makeCells(sq, active),
             edges: [],
             description: `Pair ${i / 2}: ${pair} maps through the rectangle to ${x}${y}.`,
@@ -131,16 +160,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             layout: "grid",
             meta: { ...base, phase: "encrypt", digraph: i / 2, ciphertext: cipherPairs.join("") },
         };
+        step += 1;
     }
 
     const ciphertext = cipherPairs.join("");
     const recovered = cipherPairs.map((pair) => decipherPair(sq, pair)).join("");
     yield {
-        stepNumber: padded.length / 2 + 1,
+        stepNumber: step,
         entities: makeCells(sq, new Set()),
         edges: [],
         description: `Ciphertext ${ciphertext}; reading each rectangle back restores ${recovered}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "done", ciphertext, plaintext: recovered },
     };
@@ -183,11 +213,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "merge I and J and build four five-by-five key squares",
-        "pad the plaintext to an even length with X",
-        "for each pair find both letters in the diagonal squares",
-        "read the first ciphertext letter from the top-right square",
-        "read the second from the bottom-left square",
-        "join all pairs to form the ciphertext",
+        "pad the plaintext to an even length and take each pair",
+        "find both letters in the diagonal squares",
+        "read the ciphertext letters from the off-diagonal rectangle corners",
         "done: reverse the rectangle reads to decrypt",
     ],
 };

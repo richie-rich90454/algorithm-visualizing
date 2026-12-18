@@ -7,7 +7,10 @@ import type { VisualFrame } from "@/types";
 const ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
 
 function clean(text: string): string {
-    return text.toUpperCase().replace(/J/g, "I").replace(/[^A-Z]/g, "");
+    return text
+        .toUpperCase()
+        .replace(/J/g, "I")
+        .replace(/[^A-Z]/g, "");
 }
 
 function sq(key: string): string[] {
@@ -50,7 +53,7 @@ function encrypt(plain: string, keys: string[]): { cipher: string; padded: strin
 }
 
 function checkFrames(frames: VisualFrame[], pairs: number): void {
-    expect(frames.length).toBe(pairs + 2);
+    expect(frames.length).toBe(2 * pairs + 3);
     frames.forEach((frame, index) => {
         expect(frame.stepNumber).toBe(index);
         expect(frame.layout).toBe("grid");
@@ -97,7 +100,7 @@ describe("TwoSquareCipher", () => {
         for (const _frame of generator) {
             count += 1;
         }
-        expect(count).toBe(8);
+        expect(count).toBe(15);
         expect(generator.next().done).toBe(true);
     });
 });

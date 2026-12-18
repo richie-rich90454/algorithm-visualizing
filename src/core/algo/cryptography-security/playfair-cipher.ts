@@ -72,11 +72,7 @@ function transformPair(square: string[], pair: string, decrypt: boolean): string
     return square[r1 * 5 + c2]! + square[r2 * 5 + c1]!;
 }
 
-function makeCells(
-    matrix: Cell[][],
-    revealedRows: number,
-    active: Set<string>,
-): VisualEntity[] {
+function makeCells(matrix: Cell[][], revealedRows: number, active: Set<string>): VisualEntity[] {
     const entities: VisualEntity[] = [];
     for (let row = 0; row < matrix.length; row += 1) {
         const cells = matrix[row] ?? [];
@@ -84,11 +80,7 @@ function makeCells(
             const value = cells[col] ?? null;
             const id = `cell-${row}-${col}`;
             const hidden = row >= revealedRows || value === null;
-            const state: EntityState = hidden
-                ? "unvisited"
-                : active.has(id)
-                  ? "active"
-                  : "sorted";
+            const state: EntityState = hidden ? "unvisited" : active.has(id) ? "active" : "sorted";
             entities.push({
                 id,
                 type: "cell",
@@ -145,11 +137,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield {
-            stepNumber: i + 1,
+            stepNumber: 2 * i + 1,
+            entities: makeCells(matrix, 5 + i, active),
+            edges: [],
+            description: `Pair ${i}: locating ${pair} and the target letters in the square.`,
+            codeLineNumber: 1,
+            layout: "grid",
+            meta: {
+                ...base,
+                phase: "locate",
+                digraph: i,
+                ciphertext: cipherPairs.slice(0, i).join(""),
+            },
+        };
+        yield {
+            stepNumber: 2 * i + 2,
             entities: makeCells(matrix, 5 + i + 1, active),
             edges: [],
             description: `Pair ${i}: ${pair} becomes ${cipher} by the row, column, or rectangle rule.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "grid",
             meta: {
                 ...base,
@@ -160,19 +166,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     }
     yield {
-        stepNumber: pairs.length + 1,
+        stepNumber: 2 * pairs.length + 1,
+        entities: makeCells(matrix, matrix.length, new Set()),
+        edges: [],
+        description: `Encrypted pairs joined into ${ciphertext}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "join", ciphertext },
+    };
+    yield {
+        stepNumber: 2 * pairs.length + 2,
         entities: makeCells(matrix, matrix.length, new Set()),
         edges: [],
         description: `Ciphertext is ${ciphertext}; decrypting each pair with the reverse shift restores the plaintext.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: {
             ...base,
             phase: "done",
             ciphertext,
-            plaintext: cipherPairs
-                .map((pair) => transformPair(square, pair, true))
-                .join(""),
+            plaintext: cipherPairs.map((pair) => transformPair(square, pair, true)).join(""),
         },
     };
 }
@@ -195,10 +208,7 @@ const module: AlgorithmModule = {
             "Teaching polygraphic substitution and frequency analysis",
             "A classroom exercise in modular positioning",
         ],
-        references: [
-            "Kahn, The Codebreakers, Chapter 4",
-            "Singh, The Code Book, Chapter 2",
-        ],
+        references: ["Kahn, The Codebreakers, Chapter 4", "Singh, The Code Book, Chapter 2"],
         workedExample:
             "With the keyword PLAYFAIR, the pair AT may lie in different rows and columns, so their columns are swapped while their rows stay fixed. Decrypting the resulting pair swaps those columns back, recovering AT.",
     },
@@ -210,13 +220,11 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "build a five by five square from the keyword and the remaining letters",
-        "merge I and J into one cell and split the text into pairs",
+        "build a five by five square from the keyword and split the text into pairs",
         "for each pair locate both letters in the square",
-        "shift both letters one step right in the same row",
-        "shift both letters one step down in the same column",
-        "otherwise swap the two column positions",
-        "done: join the encrypted pairs into the ciphertext",
+        "shift both letters in their row or column, or swap their columns",
+        "join the encrypted pairs into the ciphertext",
+        "done: report the ciphertext and the decrypted plaintext",
     ],
 };
 

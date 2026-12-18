@@ -68,6 +68,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     let step = 1;
     const chars = [...text];
+    yield {
+        stepNumber: step,
+        entities: entities(-1),
+        edges: [],
+        description: `Scanning ${chars.length} character(s); the digit key repeats cyclically.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { mode, key, output: "", length: chars.length },
+    };
+    step += 1;
     for (let i = 0; i < chars.length; i += 1) {
         const ch = chars[i] ?? "";
         const code = ch.toUpperCase().charCodeAt(0) - 65;
@@ -77,6 +87,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (isLetter) {
             shift = stream[keyIndex % stream.length] ?? 0;
             keyIndex += 1;
+            yield {
+                stepNumber: step,
+                entities: entities(i),
+                edges: [],
+                description: `Position ${i}: next key digit is ${shift}.`,
+                codeLineNumber: 2,
+                layout: "text",
+                meta: { mode, key, output: output.join(""), index: i, shift },
+            };
+            step += 1;
             const value = mode === "encrypt" ? (code + shift) % 26 : (code - shift + 26) % 26;
             mapped = String.fromCharCode(65 + value);
         }
@@ -88,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: isLetter
                 ? `Position ${i}: ${ch} shifted by digit ${shift} gives ${mapped}.`
                 : `Position ${i}: "${ch}" is not a letter, so it is copied unchanged.`,
-            codeLineNumber: isLetter ? (mode === "encrypt" ? 3 : 4) : 2,
+            codeLineNumber: 3,
             layout: "text",
             meta: { mode, key, output: output.join(""), index: i, shift },
         };
@@ -99,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(-1),
         edges: [],
         description: `Gronsfeld ${mode} complete: "${output.join("")}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { mode, key, output: output.join(""), length: chars.length },
     };
@@ -123,10 +143,7 @@ const module: AlgorithmModule = {
             "Teaching the relationship between Vigenere and Caesar shifts",
             "Small-key substitution examples in cryptanalysis",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Gronsfeld cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Gronsfeld cipher"],
         workedExample:
             "With key 3141, the letter A (0) plus digit 3 becomes D. The next letter T (19) plus 1 wraps to U, and the third letter T plus 4 becomes X. Decrypting D with digit 3 gives A again.",
     },
@@ -138,13 +155,10 @@ const module: AlgorithmModule = {
     visualType: "text",
     run,
     pseudocode: [
-        "extract the decimal digits of the key",
+        "extract the decimal digits of the key and read the direction",
         "for each character of the message",
-        "copy non-letters unchanged without advancing the key",
         "choose the next key digit cyclically",
-        "encrypt by adding the digit modulo twenty-six",
-        "decrypt by subtracting the digit modulo twenty-six",
-        "convert the resulting index back to a letter",
+        "shift the letter by the digit modulo twenty-six, copying non-letters",
         "done: return the transformed message",
     ],
 };

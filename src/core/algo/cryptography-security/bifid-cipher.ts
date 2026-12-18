@@ -31,11 +31,31 @@ type Mode = "encrypt" | "decrypt";
 type Coord = [number, number];
 
 const SQUARE = [
-    "A", "B", "C", "D", "E",
-    "F", "G", "H", "I", "K",
-    "L", "M", "N", "O", "P",
-    "Q", "R", "S", "T", "U",
-    "V", "W", "X", "Y", "Z",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
 ];
 
 /** Locate a letter in the square, folding J into I. */
@@ -112,17 +132,63 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `${mode === "encrypt" ? "Encrypting" : "Decrypting"} ${letterIndices.length} letter(s) with a Bifid square of period ${period}.`,
         codeLineNumber: 0,
         layout: "grid",
-        meta: { rows: 5, cols: 5, period, mode, output: output.join(""), square: SQUARE.slice(), blocks: [] },
+        meta: {
+            rows: 5,
+            cols: 5,
+            period,
+            mode,
+            output: output.join(""),
+            square: SQUARE.slice(),
+            blocks: [],
+        },
     };
     let step = 1;
 
     const blocks: string[][] = [];
+    yield {
+        stepNumber: step,
+        entities: cells(null),
+        edges: [],
+        description: `Splitting ${letterIndices.length} letter(s) into blocks of ${period}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: {
+            rows: 5,
+            cols: 5,
+            period,
+            mode,
+            output: output.join(""),
+            square: SQUARE.slice(),
+            blocks: [],
+        },
+    };
+    step += 1;
     for (let start = 0; start < letterIndices.length; start += period) {
         const positions = letterIndices.slice(start, start + period);
         const sourceCoords = positions.map((i) => locate(chars[i] as string) as Coord);
-        const resultCoords = mode === "encrypt" ? encryptBlock(sourceCoords) : decryptBlock(sourceCoords);
+        const resultCoords =
+            mode === "encrypt" ? encryptBlock(sourceCoords) : decryptBlock(sourceCoords);
         const sourceLetters = sourceCoords.map(([r, c]) => SQUARE[r * 5 + c] as string);
         blocks.push(sourceLetters);
+        yield {
+            stepNumber: step,
+            entities: cells(null),
+            edges: [],
+            description: `Block at letter ${start}: coordinates of ${sourceLetters.join("")} are pooled row-first.`,
+            codeLineNumber: 2,
+            layout: "grid",
+            meta: {
+                rows: 5,
+                cols: 5,
+                period,
+                mode,
+                output: output.join(""),
+                square: SQUARE.slice(),
+                blocks: blocks.slice(),
+                sourceCoords,
+            },
+        };
+        step += 1;
         for (let k = 0; k < resultCoords.length; k += 1) {
             const [r, c] = resultCoords[k] as Coord;
             output[positions[k] as number] = SQUARE[r * 5 + c] as string;
@@ -131,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: cells([r, c]),
                 edges: [],
                 description: `Block starting at letter ${start}: mapped ${sourceLetters[k]} through square cell (${r}, ${c}) to ${SQUARE[r * 5 + c]}.`,
-                codeLineNumber: mode === "encrypt" ? 4 : 6,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: {
                     rows: 5,
@@ -153,9 +219,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(null),
         edges: [],
         description: `Bifid ${mode} complete: "${output.join("")}".`,
-        codeLineNumber: 7,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: 5, cols: 5, period, mode, output: output.join(""), square: SQUARE.slice(), blocks: blocks.slice() },
+        meta: {
+            rows: 5,
+            cols: 5,
+            period,
+            mode,
+            output: output.join(""),
+            square: SQUARE.slice(),
+            blocks: blocks.slice(),
+        },
     };
 }
 
@@ -193,13 +267,10 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "build the five by five Polybius square",
+        "build the five by five Polybius square and read the message",
         "split the letters into blocks of the chosen period",
         "replace each letter by its row and column",
-        "write all row coordinates then all column coordinates",
-        "read consecutive pairs as new square coordinates",
-        "for decryption rebuild the two coordinate halves",
-        "pair row and column halves to restore plaintext",
+        "write all rows then all columns and read pairs as new square coordinates",
         "done: return the transformed message",
     ],
 };

@@ -17,7 +17,10 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 const ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ01";
 
 function clean(text: string): string {
-    return text.toUpperCase().replace(/J/g, "I").replace(/[^A-Z0-9]/g, "");
+    return text
+        .toUpperCase()
+        .replace(/J/g, "I")
+        .replace(/[^A-Z0-9]/g, "");
 }
 
 function buildCube(keyword: string): string[] {
@@ -148,7 +151,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(cube, active),
             edges: [],
             description: `Letter ${i}: ${plain[i]} has coordinates ${layer}, ${row}, ${col} in the cube.`,
-            codeLineNumber: 3,
+            codeLineNumber: 1,
             layout: "grid",
             meta: { ...base, phase: "fractionate", index: i, ciphertext: "" },
         };
@@ -158,8 +161,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: plain.length + 1,
         entities: makeCells(cube, new Set()),
         edges: [],
+        description: `Concatenate ${plain.length} layer digits, then rows, then columns: ${3 * plain.length} digits.`,
+        codeLineNumber: 2,
+        layout: "grid",
+        meta: { ...base, phase: "stream", digits: 3 * plain.length },
+    };
+
+    yield {
+        stepNumber: plain.length + 2,
+        entities: makeCells(cube, new Set()),
+        edges: [],
+        description: `Reading the stream in triples gives ${ciphertext}.`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...base, phase: "regroup", ciphertext },
+    };
+
+    yield {
+        stepNumber: plain.length + 3,
+        entities: makeCells(cube, new Set()),
+        edges: [],
         description: `Reading layers, rows, then columns in triples gives ${ciphertext}.`,
-        codeLineNumber: 5,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...base, phase: "done", ciphertext, plaintext: recovered },
     };
@@ -201,10 +224,7 @@ const module: AlgorithmModule = {
         "build the three-by-three-by-three cube from the key",
         "for each letter record its layer, row, and column digits",
         "write all layer digits, then all row digits, then all column digits",
-        "split the long digit stream into groups of three",
-        "map each group to the cube letter at those coordinates",
-        "to decrypt split each letter back into three digits",
-        "rebuild the three streams and regroup into triples",
+        "split the stream into triples and map each to the cube letter (regroup to decrypt)",
         "done: output the recovered plaintext",
     ],
 };

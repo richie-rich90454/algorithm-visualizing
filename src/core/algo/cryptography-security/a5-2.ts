@@ -45,7 +45,10 @@ export interface A52State {
 
 /** Initialize the four registers from key bytes, forcing each nonzero. */
 export function a52Init(key: number[]): A52State {
-    const keyBytes = key.length > 0 ? key.map((b) => b & 0xff) : [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0];
+    const keyBytes =
+        key.length > 0
+            ? key.map((b) => b & 0xff)
+            : [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0];
     const fill = (length: number, offset: number): number[] =>
         Array.from({ length }, (_v, i) => (keyBytes[(i + offset) % keyBytes.length] ?? 0) & 1);
     const r1 = fill(19, 0);
@@ -111,7 +114,9 @@ function makeEntities(stream: number[], active: number, done: number): VisualEnt
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as A52Input | null) ?? {};
-    const key = Array.isArray(task.key) ? task.key : [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0];
+    const key = Array.isArray(task.key)
+        ? task.key
+        : [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0];
     const bits = Math.max(0, Math.min(256, Math.floor(task.bits ?? 32)));
     const stream = a52Keystream(key, bits);
     let step = 0;
@@ -128,13 +133,49 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const state = a52Init(key);
+    yield {
+        stepNumber: step,
+        entities: makeEntities(stream, -1, 0),
+        edges: [],
+        description: `Registers seeded; planning ${stream.length} output bit(s), one register step each.`,
+        codeLineNumber: 1,
+        layout: "array",
+        meta: {
+            bits,
+            keyBytes: key.length,
+            r1: state.r1.slice(),
+            r2: state.r2.slice(),
+            r3: state.r3.slice(),
+            r4: state.r4.slice(),
+        },
+    };
+    step += 1;
+
     for (let index = 0; index < stream.length; index += 1) {
         const advanced = a52Step(state);
         yield {
             stepNumber: step,
+            entities: makeEntities(stream, index, index),
+            edges: [],
+            description: `Step ${index + 1}: clock mask ${advanced.mask.join("")} advances the selected registers.`,
+            codeLineNumber: 2,
+            layout: "array",
+            meta: {
+                bits,
+                keyBytes: key.length,
+                mask: advanced.mask,
+                r1: state.r1.slice(),
+                r2: state.r2.slice(),
+                r3: state.r3.slice(),
+                r4: state.r4.slice(),
+            },
+        };
+        step += 1;
+        yield {
+            stepNumber: step,
             entities: makeEntities(stream, index, index + 1),
             edges: [],
-            description: `Step ${index + 1}: clock mask ${advanced.mask.join("")} produces keystream bit ${advanced.bit}.`,
+            description: `Step ${index + 1}: the register outputs xor to keystream bit ${advanced.bit}.`,
             codeLineNumber: 3,
             layout: "array",
             meta: { bits, keyBytes: key.length, mask: advanced.mask, bit: advanced.bit },
@@ -147,7 +188,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeEntities(stream, -1, stream.length),
         edges: [],
         description: `A5/2 finished: ${stream.length} keystream bit(s) generated.`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "array",
         meta: { bits, keyBytes: key.length, keystream: stream },
     };
@@ -187,11 +228,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "seed the three main registers and the clock register from the key",
-        "for each output bit, read the three clock control bits",
-        "force at least two control bits high so the generator advances",
-        "clock each main register whose control bit is high",
-        "clock the control register with its own feedback polynomial",
-        "output the x or of the three main register outputs",
+        "for each output bit",
+        "read the control bits, force two high, and clock the selected registers",
+        "output the xor of the three main register outputs",
         "done: the emitted bits form the keystream",
     ],
 };

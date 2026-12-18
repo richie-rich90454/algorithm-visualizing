@@ -62,7 +62,7 @@ function encodeLetter(letter: string): string {
 /** Decode a digit stream back into letters. */
 function decodeDigits(digits: string): string {
     const out: string[] = [];
-    for (let i = 0; i < digits.length; ) {
+    for (let i = 0; i < digits.length;) {
         const first = digits[i] as string;
         if (MARKERS.has(first)) {
             const second = digits[i + 1];
@@ -113,6 +113,37 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { mode, output: "", input: text, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: letters.map((ch, index) => ({
+            id: `char-${index}`,
+            type: "character" as const,
+            label: ch,
+            value: ch,
+            state: "idle" as EntityState,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { index, output: "" },
+        })),
+        edges: [],
+        description: `Fixed board: top row ${Object.entries(TOP)
+            .map(([l, d]) => `${l}=${d}`)
+            .join(" ")}, markers 3 and 9 start lower rows.`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: {
+            mode,
+            output: "",
+            input: text,
+            top: TOP,
+            lower: LOWER,
+            markers: [...MARKERS],
+            phase: "board",
+        },
+    };
+
     if (mode === "encode") {
         for (let i = 0; i < letters.length; i += 1) {
             const ch = letters[i] as string;
@@ -136,16 +167,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 })),
                 edges: [],
                 description: `Letter ${ch} maps to digit code ${encodeLetter(ch)}.`,
-                codeLineNumber: 3,
+                codeLineNumber: 2,
                 layout: "text",
                 meta: { mode, output, input: text, phase: "step", index: i },
             };
         }
         output = built.join(" ");
+        yield {
+            stepNumber: step++,
+            entities: letters.map((ch, index) => ({
+                id: `char-${index}`,
+                type: "character" as const,
+                label: ch,
+                value: ch,
+                state: "sorted" as EntityState,
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                metadata: { index, output: built[index] ?? "" },
+            })),
+            edges: [],
+            description: `Digit string assembled: ${output}.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: { mode, output, input: text, phase: "assemble" },
+        };
     } else {
-        const digits = letters
-            .map((ch) => (ch >= "0" && ch <= "9" ? ch : ""))
-            .join("");
+        const digits = letters.map((ch) => (ch >= "0" && ch <= "9" ? ch : "")).join("");
         output = decodeDigits(digits);
         states.set(0, "active");
         yield {
@@ -164,7 +213,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             })),
             edges: [],
             description: `Read the digit stream ${digits} into letters: ${output}.`,
-            codeLineNumber: 6,
+            codeLineNumber: 3,
             layout: "text",
             meta: { mode, output, input: text, phase: "step" },
         };
@@ -187,7 +236,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Straddling checkerboard ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { mode, output, input: text, phase: "done" },
     };
@@ -211,10 +260,7 @@ const module: AlgorithmModule = {
             "Historical numeric ciphers such as the VIC cipher",
             "compressing letters by giving common symbols shorter codes",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Straddling checkerboard",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Straddling checkerboard"],
         workedExample:
             "On this board E is 1, T is 2, and B is 30 (row marker 3, column 0). The letters E, T, B encode to 1 2 30, and reading those digits back recovers E, T, B.",
     },
@@ -229,9 +275,7 @@ const module: AlgorithmModule = {
         "read the message and the direction",
         "use a fixed board with single-digit top-row letters",
         "for encoding, replace each letter with one or two digits",
-        "use a row marker when the letter lives in a lower row",
-        "for decoding, read one digit and detect a row marker",
-        "if it is a marker, consume one more digit for the column",
+        "assemble the digit string (or read it back to letters for decoding)",
         "done: return the transformed message",
     ],
 };

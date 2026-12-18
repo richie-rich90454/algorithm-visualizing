@@ -90,7 +90,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { text?: string; key?: number[]; mode?: Mode } | null) ?? {};
     const mode: Mode = task.mode === "decrypt" ? "decrypt" : "encrypt";
     const text = typeof task.text === "string" ? task.text : "ATTACKATDAWN";
-    const key: number[] = Array.isArray(task.key) && task.key.length > 0 ? task.key : [23, 41, 15, 32];
+    const key: number[] =
+        Array.isArray(task.key) && task.key.length > 0 ? task.key : [23, 41, 15, 32];
     const letters = [...text].filter((ch) => ch >= "A" && ch <= "Z");
     const states = new Map<number, EntityState>();
     let output = "";
@@ -106,6 +107,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { key, mode, output: "", input: text, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities([...text], states),
+        edges: [],
+        description: `Polybius square: ${SQUARE} (I and J share a cell).`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { key, mode, output: "", input: text, square: SQUARE, phase: "square" },
+    };
+
     if (mode === "encrypt") {
         const built: string[] = [];
         let keyIndex = 0;
@@ -113,13 +124,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const letter = letters[i] as string;
             const value = toNumber(letter);
             if (value === null) continue;
+            states.clear();
+            states.set(i, "active");
+            yield {
+                stepNumber: step++,
+                entities: buildEntities([...text], states),
+                edges: [],
+                description: `${letter} sits at coordinate ${value} in the square.`,
+                codeLineNumber: 2,
+                layout: "text",
+                meta: { key, mode, output, input: text, phase: "coord", index: i, value },
+            };
             const k = key[keyIndex % key.length] as number;
             keyIndex += 1;
             const cipherNumber = (value + k + 100) % 100;
             built.push(String(cipherNumber).padStart(2, "0"));
             output = built.join(" ");
-            states.clear();
-            states.set(i, "active");
             yield {
                 stepNumber: step++,
                 entities: buildEntities([...text], states),
@@ -147,7 +167,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: buildEntities([...text], states),
                 edges: [],
                 description: `${String(cipherNumber).padStart(2, "0")} minus key ${k} is coordinate ${value}, or ${toLetter(value)}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "text",
                 meta: { key, mode, output, input: text, phase: "step", index: i, value, k },
             };
@@ -159,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities([...text], states),
         edges: [],
         description: `Nihilist ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { key, mode, output, input: text, phase: "done" },
     };
@@ -183,10 +203,7 @@ const module: AlgorithmModule = {
             "Teaching the combination of substitution and modular arithmetic",
             "A precursor to more modern numeric and book ciphers",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Nihilist cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Nihilist cipher"],
         workedExample:
             "In the square A is 11. With key 23, encrypting A gives (11 + 23) = 34. Decrypting 34 subtracts 23 to get 11, which maps back to A.",
     },
@@ -200,10 +217,8 @@ const module: AlgorithmModule = {
     pseudocode: [
         "read the message, the numeric key and the direction",
         "build a 5 by 5 Polybius square with I and J combined",
-        "for each plaintext letter, find its two-digit coordinate",
-        "add the next repeating key number modulo 100 to encrypt",
-        "to decrypt, subtract the key number from each cipher value",
-        "map the recovered coordinate back to a letter",
+        "for each letter, find its two-digit coordinate",
+        "add or subtract the next repeating key number modulo 100",
         "done: return the transformed message",
     ],
 };

@@ -30,7 +30,11 @@ import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/
 type Mode = "encrypt" | "decrypt";
 
 /** Fill a rectangle row-wise, then read it column-wise. */
-function encrypt(text: string, columns: number, padding: string): { grid: string[][]; output: string } {
+function encrypt(
+    text: string,
+    columns: number,
+    padding: string,
+): { grid: string[][]; output: string } {
     const chars = [...text];
     const rows = Math.ceil(chars.length / columns);
     const grid: string[][] = [];
@@ -47,7 +51,11 @@ function encrypt(text: string, columns: number, padding: string): { grid: string
 }
 
 /** Refill a rectangle column-wise, then read it row-wise and strip padding. */
-function decrypt(text: string, columns: number, padding: string): { grid: string[][]; output: string } {
+function decrypt(
+    text: string,
+    columns: number,
+    padding: string,
+): { grid: string[][]; output: string } {
     const chars = [...text];
     const rows = Math.ceil(chars.length / columns);
     const grid: string[][] = [];
@@ -72,11 +80,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const text = typeof task.text === "string" ? task.text : "ATTACKATDAWN";
     const columns = Math.max(1, Math.floor(task.columns ?? 4));
     const mode: Mode = task.mode === "decrypt" ? "decrypt" : "encrypt";
-    const padding = typeof task.padding === "string" && task.padding.length === 1 ? task.padding : "X";
-    const result = mode === "encrypt" ? encrypt(text, columns, padding) : decrypt(text, columns, padding);
+    const padding =
+        typeof task.padding === "string" && task.padding.length === 1 ? task.padding : "X";
+    const result =
+        mode === "encrypt" ? encrypt(text, columns, padding) : decrypt(text, columns, padding);
     const rows = result.grid.length;
 
-    const cells = (activeRow: number, activeCol: number, phase: "init" | "fill" | "read" | "final"): VisualEntity[] => {
+    const cells = (
+        activeRow: number,
+        activeCol: number,
+        phase: "init" | "fill" | "read" | "final",
+    ): VisualEntity[] => {
         const entities: VisualEntity[] = [];
         for (let r = 0; r < rows; r += 1) {
             for (let c = 0; c < columns; c += 1) {
@@ -84,7 +98,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 let state: EntityState = phase === "final" ? "sorted" : "idle";
                 if (phase === "fill" && isActive) state = "active";
                 if (phase === "read" && isActive) state = "comparing";
-                if (phase === "fill" && !isActive && r * columns + c < text.length) state = "sorted";
+                if (phase === "fill" && !isActive && r * columns + c < text.length)
+                    state = "sorted";
                 entities.push({
                     id: `cell-${r}-${c}`,
                     type: "cell" as const,
@@ -121,7 +136,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: cells(r, c, "fill"),
                 edges: [],
                 description: `${mode === "encrypt" ? "Writing" : "Placing"} character at row ${r}, column ${c}: "${result.grid[r]?.[c] ?? padding}".`,
-                codeLineNumber: 2,
+                codeLineNumber: 0,
                 layout: "grid",
                 meta: { ...commonMeta, phase: "fill", row: r, col: c },
             };
@@ -129,6 +144,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     }
     const readCount = rows * columns;
+    yield {
+        stepNumber: step,
+        entities: cells(-1, -1, "init"),
+        edges: [],
+        description: `Rectangle complete: ${rows} row(s) by ${columns} column(s), final row padded with "${padding}".`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { ...commonMeta, phase: "init", output: "" },
+    };
+    step += 1;
     for (let i = 0; i < readCount; i += 1) {
         const r = mode === "encrypt" ? i % rows : Math.floor(i / columns);
         const c = mode === "encrypt" ? Math.floor(i / rows) : i % columns;
@@ -137,7 +162,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: cells(r, c, "read"),
             edges: [],
             description: `Reading rectangle position ${i} from row ${r}, column ${c}.`,
-            codeLineNumber: 4,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { ...commonMeta, phase: "read", row: r, col: c },
         };
@@ -147,8 +172,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: cells(-1, -1, "final"),
         edges: [],
+        description: `Transposed stream assembled: "${result.output}".`,
+        codeLineNumber: 3,
+        layout: "grid",
+        meta: { ...commonMeta, phase: "final", output: result.output },
+    };
+    step += 1;
+    yield {
+        stepNumber: step,
+        entities: cells(-1, -1, "final"),
+        edges: [],
         description: `Columnar ${mode} complete: "${result.output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
         meta: { ...commonMeta, phase: "final", output: result.output },
     };
@@ -189,11 +224,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "choose a column count and write the text row by row",
         "pad the final row if it is short",
-        "for encryption read the grid column by column",
-        "for decryption refill the grid column by column",
-        "read the refilled grid row by row",
-        "remove trailing padding characters",
-        "done: return the transposed text",
+        "read the grid in transposed order (columns for encryption, rows for decryption)",
+        "assemble the transposed stream",
+        "done: return the text, stripping padding when decrypting",
     ],
 };
 

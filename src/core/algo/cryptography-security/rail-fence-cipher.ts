@@ -66,7 +66,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { row: r, col: c, rail: r, position: c, filled: Boolean(grid[r]?.[c]) },
+                    metadata: {
+                        row: r,
+                        col: c,
+                        rail: r,
+                        position: c,
+                        filled: Boolean(grid[r]?.[c]),
+                    },
                 });
                 filled.add(position);
             }
@@ -84,6 +90,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows: rails, cols: n, rails, mode, output: "", railSequence },
     };
     let step = 1;
+    yield {
+        stepNumber: step,
+        entities: entities(null),
+        edges: [],
+        description: `Zigzag pattern over ${rails} rail(s): ${railSequence.join(",")}.`,
+        codeLineNumber: 1,
+        layout: "grid",
+        meta: { rows: rails, cols: n, rails, mode, output: "", railSequence },
+    };
+    step += 1;
 
     if (mode === "encrypt") {
         for (let i = 0; i < n; i += 1) {
@@ -110,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entities(null),
                 edges: [],
                 description: `Reading rail ${r} left to right adds ${grid[r]?.filter(Boolean).length || 0} character(s) to the ciphertext.`,
-                codeLineNumber: 4,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { rows: rails, cols: n, rails, mode, output: output.join(""), railSequence },
             };
@@ -131,7 +147,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 description: `Rail ${r} receives ${length} ciphertext character(s): "${rowStrings[r]}".`,
                 codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: rails, cols: n, rails, mode, output: "", railSequence, rowStrings: rowStrings.slice() },
+                meta: {
+                    rows: rails,
+                    cols: n,
+                    rails,
+                    mode,
+                    output: "",
+                    railSequence,
+                    rowStrings: rowStrings.slice(),
+                },
             };
             step += 1;
         }
@@ -146,9 +170,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entities(r * n + i),
                 edges: [],
                 description: `Restored position ${i} from rail ${r} with character ${JSON.stringify(ch)}.`,
-                codeLineNumber: 5,
+                codeLineNumber: 3,
                 layout: "grid",
-                meta: { rows: rails, cols: n, rails, mode, output: output.join(""), railSequence, rowStrings },
+                meta: {
+                    rows: rails,
+                    cols: n,
+                    rails,
+                    mode,
+                    output: output.join(""),
+                    railSequence,
+                    rowStrings,
+                },
             };
             step += 1;
         }
@@ -159,9 +191,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: entities(null),
         edges: [],
         description: `Rail fence ${mode} complete: "${output.join("")}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "grid",
-        meta: { rows: rails, cols: n, rails, mode, output: output.join(""), railSequence, filled: filled.size },
+        meta: {
+            rows: rails,
+            cols: n,
+            rails,
+            mode,
+            output: output.join(""),
+            railSequence,
+            filled: filled.size,
+        },
     };
 }
 
@@ -184,10 +224,7 @@ const module: AlgorithmModule = {
             "Classical cryptography exercises with hand ciphers",
             "Understanding why permutation-only ciphers preserve letter frequencies",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Rail fence cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Rail fence cipher"],
         workedExample:
             "Writing the five letters HELLO on three rails visits rails 0, 1, 2, 1, 0. Filling them gives rail 0 = HO, rail 1 = EL, rail 2 = L, so the ciphertext is HOELL. Decryption splits it into lengths 2, 2, 1 and restores the zigzag to HELLO.",
     },
@@ -202,9 +239,7 @@ const module: AlgorithmModule = {
         "choose the number of rails",
         "compute the zigzag rail for each position",
         "write each plaintext letter on its rail",
-        "split the ciphertext by rail visit counts",
-        "read each rail left to right to form the output",
-        "restore each position from its rail during decryption",
+        "read or restore each rail left to right",
         "done: return the transformed message",
     ],
 };

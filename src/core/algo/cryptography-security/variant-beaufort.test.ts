@@ -27,7 +27,7 @@ function reference(text: string, key: string, mode: Mode): string {
 }
 
 function checkFrames(frames: VisualFrame[], count: number): void {
-    expect(frames.length).toBe(count + 2);
+    expect(frames.length).toBe(count + 4);
     frames.forEach((frame, i) => {
         expect(frame.stepNumber).toBe(i);
         expect(frame.layout).toBe("text");
@@ -64,16 +64,20 @@ describe("Variant Beaufort Cipher", () => {
         const enc = final([...mod.run({ text, key, mode: "encrypt" })]);
         const dec = final([...mod.run({ text: enc, key, mode: "decrypt" })]);
         expect(dec).toBe(text);
-        const beaufort = [...text].map((ch, i) => {
-            const p = ch.charCodeAt(0) - 65;
-            const k = key[i % key.length]!.charCodeAt(0) - 65;
-            return String.fromCharCode(65 + (((k - p) % 26 + 26) % 26));
-        }).join("");
-        const vigenere = [...text].map((ch, i) => {
-            const p = ch.charCodeAt(0) - 65;
-            const k = key[i % key.length]!.charCodeAt(0) - 65;
-            return String.fromCharCode(65 + ((p + k) % 26));
-        }).join("");
+        const beaufort = [...text]
+            .map((ch, i) => {
+                const p = ch.charCodeAt(0) - 65;
+                const k = key[i % key.length]!.charCodeAt(0) - 65;
+                return String.fromCharCode(65 + ((((k - p) % 26) + 26) % 26));
+            })
+            .join("");
+        const vigenere = [...text]
+            .map((ch, i) => {
+                const p = ch.charCodeAt(0) - 65;
+                const k = key[i % key.length]!.charCodeAt(0) - 65;
+                return String.fromCharCode(65 + ((p + k) % 26));
+            })
+            .join("");
         expect(enc).not.toBe(beaufort);
         expect(enc).not.toBe(vigenere);
     });

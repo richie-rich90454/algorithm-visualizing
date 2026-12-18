@@ -42,7 +42,7 @@ function combine(letter: string, key: string): string {
     const p = toValue(letter);
     const k = toValue(key);
     if (p < 0 || k < 0) return letter;
-    return String.fromCharCode(A + (((k - p) % LENGTH) + LENGTH) % LENGTH);
+    return String.fromCharCode(A + ((((k - p) % LENGTH) + LENGTH) % LENGTH));
 }
 
 /** Run the Beaufort transform over a whole message with a repeating key. */
@@ -64,7 +64,11 @@ function transform(text: string, key: string): string {
 }
 
 /** Build one character entity per input symbol. */
-function buildEntities(chars: string[], states: Map<number, EntityState>, output: string): VisualEntity[] {
+function buildEntities(
+    chars: string[],
+    states: Map<number, EntityState>,
+    output: string,
+): VisualEntity[] {
     return chars.map((ch, index) => ({
         id: `char-${index}`,
         type: "character" as const,
@@ -102,6 +106,26 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { key, mode, output: "", input: text, phase: "start" },
     };
 
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `Key stream ${keyLetters.join("")} repeats across ${chars.length} character(s).`,
+        codeLineNumber: 1,
+        layout: "text",
+        meta: { key, mode, keyLetters, input: text, phase: "key" },
+    };
+
+    yield {
+        stepNumber: step++,
+        entities: buildEntities(chars, states, output),
+        edges: [],
+        description: `Scanning ${chars.length} character(s) left to right.`,
+        codeLineNumber: 2,
+        layout: "text",
+        meta: { key, mode, keyLetters, input: text, phase: "loop" },
+    };
+
     for (let i = 0; i < chars.length; i += 1) {
         const ch = chars[i] as string;
         let mapped = ch;
@@ -117,12 +141,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         states.set(i, "active");
         yield {
             stepNumber: step++,
-        entities: buildEntities(chars, states, output),
-        edges: [],
-        description: `Letter ${ch} with key ${keyLetter}: (${keyLetter} minus ${ch}) modulo 26 gives ${mapped}.`,
-        codeLineNumber: 4,
-        layout: "text",
-        meta: { key, mode, output, input: text, phase: "step", index: i, keyLetter },
+            entities: buildEntities(chars, states, output),
+            edges: [],
+            description: `Letter ${ch} with key ${keyLetter}: (${keyLetter} minus ${ch}) modulo 26 gives ${mapped}.`,
+            codeLineNumber: 3,
+            layout: "text",
+            meta: { key, mode, output, input: text, phase: "step", index: i, keyLetter },
         };
     }
 
@@ -132,7 +156,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: buildEntities(chars, states, output),
         edges: [],
         description: `Beaufort ${mode} complete: "${output}".`,
-        codeLineNumber: 6,
+        codeLineNumber: 4,
         layout: "text",
         meta: { key, mode, output, input: text, phase: "done" },
     };
@@ -156,10 +180,7 @@ const module: AlgorithmModule = {
             "Teaching involutive ciphers where encryption equals decryption",
             "Comparison with Vigenere and variant Beaufort variants",
         ],
-        references: [
-            "Kahn, The Codebreakers",
-            "Wikipedia, Beaufort cipher",
-        ],
+        references: ["Kahn, The Codebreakers", "Wikipedia, Beaufort cipher"],
         workedExample:
             "With key letter K (10) and plaintext letter A (0), the ciphertext is (10 - 0) = 10, or K. Applying the rule again gives (10 - 10) = 0, recovering A.",
     },
@@ -172,11 +193,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read the message, the key and the direction",
-        "extract the letter positions of the key",
+        "extract the letter positions of the repeating key",
         "for each character of the message",
-        "copy non-letters unchanged without advancing the key",
-        "take the next key letter and convert both letters to numbers",
-        "replace the letter with (key minus letter) modulo 26",
+        "take the next key letter and replace the letter with (key minus letter) modulo 26, copying non-letters",
         "done: return the transformed message",
     ],
 };
