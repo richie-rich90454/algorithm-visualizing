@@ -39,8 +39,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const feedback: number[] = Array.isArray(task.feedback)
         ? task.feedback.map((f) => Math.max(0, Math.min(1, Number(f) || 0)))
         : [0, 0, 0.25, 0.5, 0.125, 0, 0.0625];
-    const g = Math.max(0, Math.min(1, Number(task.g ?? 0.0625) || 0.0625));
-    const increase = Math.max(0, Number(task.increase ?? 1) || 1);
+    const g = Number.isFinite(Number(task.g)) ? Math.max(0, Math.min(1, Number(task.g))) : 0.0625;
+    const increase = Number.isFinite(Number(task.increase))
+        ? Math.max(0, Number(task.increase))
+        : 1;
 
     let cwnd = Math.max(1, Number(task.initialCwnd ?? 10) || 10);
     let alpha = Math.max(0, Math.min(1, Number(task.alpha ?? 0) || 0));

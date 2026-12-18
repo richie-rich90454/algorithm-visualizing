@@ -83,6 +83,8 @@ export interface VerifyResult {
 
 const STACK_SLOTS = 4;
 const REGISTERS = 11;
+// shortcut: fixed state cap, raise it if a genuinely large program is rejected
+const STATE_LIMIT = 4096;
 
 function entryState(): AbstractState {
     const regs: RegState[] = Array.from(
@@ -191,7 +193,7 @@ export function verify(program: ToyInstr[], packetLength: number): VerifyResult 
             "Entry state: r10 is the stack pointer, every other register starts uninitialized.",
     });
 
-    while (worklist.length > 0 && errors.length === 0) {
+    while (worklist.length > 0 && errors.length === 0 && explored < STATE_LIMIT) {
         const state = worklist.pop()!;
         if (state.pc >= program.length) {
             const message = `pc ${state.pc}: control fell off the end without exit`;
@@ -406,6 +408,19 @@ export function verify(program: ToyInstr[], packetLength: number): VerifyResult 
             regs: next.regs,
             stackInit: next.stackInit,
             message: `Transfer pc ${state.pc}: state updated and control moves to ${next.pc}.`,
+        });
+    }
+
+    if (errors.length === 0 && worklist.length > 0) {
+        const message = `state limit ${STATE_LIMIT} reached with ${worklist.length} state(s) pending; rejecting to keep verification bounded`;
+        errors.push(message);
+        pushEvent({
+            kind: "error",
+            pc: -1,
+            regs: entryState().regs,
+            stackInit: entryState().stackInit,
+            message,
+            error: "state limit",
         });
     }
 

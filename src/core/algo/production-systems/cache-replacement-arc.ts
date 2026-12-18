@@ -69,14 +69,14 @@ function accessArc(
     }
 
     if (state.b1.includes(key)) {
+        const delta = Math.max(1, Math.round(state.b2.length / Math.max(1, state.b1.length)));
         removeKey(state.b1, key);
-        const ratio = Math.max(1, Math.round(state.b1.length / Math.max(1, state.b2.length)));
-        state.p = Math.min(capacity, state.p + ratio);
+        state.p = Math.min(capacity, state.p + delta);
         pushFront(state.t2, key);
     } else if (state.b2.includes(key)) {
+        const delta = Math.max(1, Math.round(state.b1.length / Math.max(1, state.b2.length)));
         removeKey(state.b2, key);
-        const ratio = Math.max(1, Math.round(state.b2.length / Math.max(1, state.b1.length)));
-        state.p = Math.max(0, state.p - ratio);
+        state.p = Math.max(0, state.p - delta);
         pushFront(state.t2, key);
     } else {
         if (state.t1.length + state.b1.length >= capacity) {

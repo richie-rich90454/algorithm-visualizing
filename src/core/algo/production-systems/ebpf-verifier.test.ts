@@ -186,6 +186,17 @@ describe("eBPF verifier", () => {
         expect(verify(uninitialized, 20).verdict).toBe("rejected");
     });
 
+    it("caps state exploration when the abstract state never repeats", () => {
+        const program: ToyInstr[] = [
+            { op: "mov-ctx", dst: 1 },
+            { op: "add", dst: 1, imm: 1 },
+            { op: "ja", off: -2 },
+        ];
+        const result = verify(program, 20);
+        expect(result.verdict).toBe("rejected");
+        expect(result.errors.some((error) => error.includes("state limit"))).toBe(true);
+    });
+
     it("terminates cleanly", () => {
         const generator = mod.run(mod.defaultInput);
         let count = 0;

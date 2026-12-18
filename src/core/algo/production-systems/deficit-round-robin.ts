@@ -54,8 +54,12 @@ export function simulate(inputFlows: FlowInput[], quantum: number): DrrResult {
     }));
     const sent: string[] = [];
     let rounds = 0;
-    const guard =
-        flows.reduce((total, flow) => total + flow.queue.length + 1, 1) * Math.max(1, quantum);
+    const totalBytes = flows.reduce(
+        (total, flow) => total + flow.queue.reduce((sum, size) => sum + size, 0),
+        0,
+    );
+    const totalPackets = flows.reduce((total, flow) => total + flow.queue.length, 0);
+    const guard = Math.ceil(totalBytes / Math.max(1, quantum)) + totalPackets + flows.length + 1;
     while (flows.some((flow) => flow.queue.length > 0) && rounds < guard) {
         rounds += 1;
         for (const flow of flows) {
@@ -151,7 +155,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const sent: string[] = [];
     let step = 1;
     let rounds = 0;
-    const guard = flows.reduce((total, flow) => total + flow.queue.length + 1, 1) * quantum;
+    const totalBytes = flows.reduce(
+        (total, flow) => total + flow.queue.reduce((sum, size) => sum + size, 0),
+        0,
+    );
+    const totalPackets = flows.reduce((total, flow) => total + flow.queue.length, 0);
+    const guard = Math.ceil(totalBytes / quantum) + totalPackets + flows.length + 1;
     while (flows.some((flow) => flow.queue.length > 0) && rounds < guard) {
         rounds += 1;
         yield {
