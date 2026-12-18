@@ -14,11 +14,13 @@ function makeText(
     text: string,
     states: Map<number, EntityState> = new Map(),
     matches: number[] = [],
+    matchLength: number = 1,
 ): VisualEntity[] {
     return makeCharacters(text).map((char) => {
         const index = Number(char.metadata["index"]);
         let state = states.get(index) ?? "idle";
-        if (matches.some((start) => index >= start && index < start + 1)) state = "sorted";
+        if (matches.some((start) => index >= start && index < start + matchLength))
+            state = "sorted";
         return { ...char, state };
     });
 }
@@ -41,7 +43,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const push = (states: Map<number, EntityState>, desc: string, line: number): void => {
         frames.push({
             stepNumber: frames.length,
-            entities: makeText(text, states, found),
+            entities: makeText(text, states, found, m),
             edges: [],
             description: desc,
             codeLineNumber: line,
@@ -102,7 +104,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     for (const frame of frames) yield frame;
     yield {
         stepNumber: frames.length,
-        entities: makeText(text, new Map(), found),
+        entities: makeText(text, new Map(), found, m),
         edges: [],
         description: `Done: found ${found.length} match(es) at ${found.join(", ") || "no position"}.`,
         codeLineNumber: 7,

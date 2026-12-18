@@ -241,7 +241,7 @@ const module: AlgorithmModule = {
             "Schkufza, Sharma, and Aiken, Stochastic superoptimization, ASPLOS, 2013",
         ],
         workedExample:
-            "The default target is x XOR (x << 1). Shifting the accumulator left and then xoring the original input reproduces it for every 3-bit x, so [shl; xor x] is found at length 2.",
+            "The default target is x XOR (x << 1). Doubling the accumulator (add x, or shl) and then xoring the original input reproduces it for every 3-bit x, so the enumeration finds [add x; xor x] at length 2 before it reaches [shl; xor x].",
     },
     id: "superoptimizer",
     name: "Enumerative Superoptimizer",

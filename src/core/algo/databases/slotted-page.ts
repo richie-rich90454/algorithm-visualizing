@@ -130,7 +130,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (operation.kind === "insert") {
             const length = operation.text.length;
-            if (freeStart - (1 + slots.length) < length) {
+            // The record bytes plus one byte for the new slot entry must fit.
+            if (freeStart - (1 + slots.length) < length + 1) {
                 yield snap(`No room for "${operation.text}" without compaction.`, 2);
                 step += 1;
             } else {

@@ -173,7 +173,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
 
-    const located = pointer ? vlog.find((entry) => entry.offset === pointer.offset) : undefined;
+    // Match the key too: zero-length values can share an offset.
+    const located = pointer
+        ? vlog
+              .filter(
+                  (entry) =>
+                      entry.key === get &&
+                      entry.offset === pointer.offset &&
+                      entry.length === pointer.length,
+              )
+              .pop()
+        : undefined;
     answer = located?.value;
     yield snap(
         answer === undefined

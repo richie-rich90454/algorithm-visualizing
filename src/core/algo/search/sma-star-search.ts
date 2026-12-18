@@ -154,6 +154,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (step >= 13) break;
         }
     }
+    const capped = foundCost < 0 && open.length > 0;
     yield {
         stepNumber: step,
         entities: makeNodes(),
@@ -161,10 +162,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description:
             foundCost >= 0
                 ? `Done: optimal cost ${foundCost} for ${goal}.`
-                : `Done: goal ${goal} is unreachable with memory ${memory} after dropping ${dropped} node(s).`,
+                : capped
+                  ? `Done: the frame cap was reached before a verdict for ${goal}; result undecided.`
+                  : `Done: no path from ${start} to ${goal} was found with memory ${memory} after dropping ${dropped} node(s).`,
         codeLineNumber: 4,
         layout: "graph",
-        meta: { memory, start, goal },
+        meta: { memory, start, goal, cost: foundCost, undecided: capped },
     };
 }
 

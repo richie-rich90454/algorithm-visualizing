@@ -330,6 +330,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let solved = false;
     let plan: string[] = [];
     let usedHorizon = -1;
+    let undecided = false;
 
     const snap = (
         description: string,
@@ -417,6 +418,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         const { model, nodes, timeout } = solve(encoding.clauses, encoding.numVars);
+        if (timeout) undecided = true;
         if (model) {
             solved = true;
             usedHorizon = horizon;
@@ -485,12 +487,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frame;
     } else {
         yield snap(
-            `Done: no plan exists within ${task.maxHorizon} step(s).`,
+            undecided
+                ? `Done: the solver hit its node limit at some horizon, so no verdict within ${task.maxHorizon} step(s).`
+                : `Done: no plan exists within ${task.maxHorizon} step(s).`,
             8,
             task.maxHorizon,
             null,
             {
                 shortest: -1,
+                undecided,
             },
         );
     }

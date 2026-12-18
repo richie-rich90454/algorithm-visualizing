@@ -233,7 +233,7 @@ const module: AlgorithmModule = {
             "J. C. Spall, Introduction to Stochastic Search and Optimization, Wiley, 2003",
         ],
         workedExample:
-            "Minimize (θ1 − 1)² + (θ2 − 2)² from (4, −3). With Δ = (1, −1) and c = 0.2, the two evaluations give a directional slope of 16, so g = (16, −16). A step of 0.34 moves the point to (−1.4, 2.4), already much closer to (1, 2) in the second coordinate; later iterations average out the direction noise.",
+            "Minimize (θ1 − 1)² + (θ2 − 2)² from (4, −3). With Δ = (1, −1) and c = 0.2, the two evaluations give a directional slope of 16, so g = (16, −16). At k = 0 the step is a = 0.4/(6)^0.602 ≈ 0.136, so the point moves to (4 − 0.136·16, −3 + 0.136·16) ≈ (1.83, −0.83); later iterations average out the direction noise and the best point improves further.",
     },
     id: "spsa-search",
     name: "SPSA Search",

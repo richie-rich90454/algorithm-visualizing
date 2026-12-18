@@ -196,7 +196,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     latch(rootId, mode);
     yield frame(`Latch the root ${rootId} (${mode}).`, 2);
 
-    while (nodes.get(current)?.leaf !== true) {
+    // Guard the descent: a malformed tree with a cycle would otherwise never reach a leaf.
+    let descents = 0;
+    while (nodes.get(current)?.leaf !== true && descents < nodes.size) {
+        descents += 1;
         yield frame(`Page ${current} is internal; descend.`, 3);
         const node = nodes.get(current) as BNode;
         const index = childIndex(node.keys, key);

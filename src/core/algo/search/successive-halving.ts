@@ -197,7 +197,7 @@ const module: AlgorithmModule = {
             "Jamieson and Talwalkar, Non-stochastic best arm identification and hyperparameter optimization, 2016",
         ],
         workedExample:
-            "With arms [0.6, 0.8, 0.4, 0.7] and budget 8, round 1 gives each arm 2 pulls, keeps [0.8, 0.7], round 2 gives each 2 more and keeps [0.8]. Arm 1 wins.",
+            "With arms [0.6, 0.8, 0.4, 0.7] and budget 8, round 1 gives each arm 2 pulls, keeps [0.8, 0.7], round 2 gives each survivor 4 pulls and keeps [0.8]. Arm 1 wins.",
     },
     id: "successive-halving",
     name: "Successive Halving",

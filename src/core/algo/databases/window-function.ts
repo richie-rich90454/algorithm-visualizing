@@ -31,6 +31,7 @@ interface Row {
     part: string;
     order: number;
     value: number;
+    seq: number;
 }
 
 interface Result extends Row {
@@ -46,7 +47,7 @@ function parseRows(value: unknown): Row[] {
         const order = Math.floor(Number((entry as Row).order));
         const amount = Math.floor(Number((entry as Row).value));
         if (part.length > 0 && Number.isFinite(order) && Number.isFinite(amount))
-            rows.push({ part, order, value: amount });
+            rows.push({ part, order, value: amount, seq: rows.length });
     }
     return rows;
 }
@@ -63,7 +64,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                   { part: "x", order: 2, value: 3 },
                   { part: "x", order: 3, value: 4 },
                   { part: "y", order: 2, value: 6 },
-              ];
+              ].map((row, index) => ({ ...row, seq: index }));
 
     const results: Result[] = [];
     const partitions = new Map<string, Row[]>();
@@ -82,15 +83,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         partNames.forEach((part, partIndex) => {
             const bucket = sorted.get(part) ?? partitions.get(part) ?? [];
             bucket.forEach((row, position) => {
-                const done = results.find(
-                    (result) =>
-                        result.part === row.part &&
-                        result.order === row.order &&
-                        result.value === row.value,
-                );
+                const done = results.find((result) => result.seq === row.seq);
                 const isCurrent = currentRow === row;
                 entities.push({
-                    id: `row-${part}-${row.order}-${row.value}`,
+                    id: `row-${row.seq}`,
                     type: "cell" as const,
                     label: done
                         ? `${part}/${row.order}:${row.value} -> ${done.window}`

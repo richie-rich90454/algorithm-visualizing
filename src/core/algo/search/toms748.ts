@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         hi = swap;
     }
     const rtol = Math.max(0, task.tol ?? 1e-12);
-    const maxIter = Math.max(1, Math.floor(task.iterations ?? 40));
+    const maxIter = Math.max(1, Math.min(200, Math.floor(task.iterations ?? 40)));
 
     let a = lo;
     let b = hi;

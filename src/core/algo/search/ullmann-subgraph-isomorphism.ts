@@ -164,6 +164,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let placements = 0;
     const mapping: number[] = new Array<number>(p).fill(-1);
     let found = false;
+    // shortcut: bounds the exponential backtracking; raise it for larger patterns.
+    const PLACEMENT_LIMIT = 4000;
+    let aborted = false;
 
     const frame = (
         state: Map<string, EntityState>,
@@ -180,6 +183,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             refinements,
             placements,
             found,
+            undecided: aborted,
             mapping: mapping.filter((value) => value >= 0).join(","),
         },
     });
@@ -281,6 +285,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
 
         for (let j = 0; j < g; j += 1) {
+            if (placements >= PLACEMENT_LIMIT) {
+                aborted = true;
+                return null;
+            }
             if (!matrix[row]?.[j]) {
                 continue;
             }
@@ -364,7 +372,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ),
         solution
             ? `Embedding found: ${solution.map((col, row) => `${row} → ${col}`).join(", ")}.`
-            : "No subgraph embedding exists.",
+            : aborted
+              ? `Stopped after ${placements} placement(s) without a verdict: undecided.`
+              : "No subgraph embedding exists.",
         4,
     );
 }

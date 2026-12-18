@@ -154,9 +154,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         distinct: sorted.length,
     });
 
+    // Spread the keys evenly over the leaves so the last leaf is not nearly empty.
+    const leafCount = Math.max(1, Math.ceil(sorted.length / maxKeys));
+    const baseSize = Math.floor(sorted.length / leafCount);
+    const extraLeaves = sorted.length % leafCount;
+    let cursor = 0;
     const leaves: Node[] = [];
-    for (let index = 0; index < sorted.length; index += maxKeys) {
-        const chunk = sorted.slice(index, index + maxKeys);
+    for (let leafIndex = 0; leafIndex < leafCount; leafIndex += 1) {
+        const size = baseSize + (leafIndex < extraLeaves ? 1 : 0);
+        const chunk = sorted.slice(cursor, cursor + size);
+        cursor += size;
         const node: Node = {
             id: `L0-${leaves.length}`,
             level: 0,
@@ -174,7 +181,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 filled: chunk.length,
             },
         );
-        const next = sorted[index + maxKeys];
+        const next = sorted[cursor];
         if (next !== undefined) {
             yield frame(
                 `Leaf ${node.index} is full, so the next key ${next} starts a new leaf.`,

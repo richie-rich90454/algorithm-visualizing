@@ -172,15 +172,18 @@ function pointNodes(points: IndexedPoint[], states: Map<number, EntityState>): V
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as SimplexTask | null) ?? {};
+    const filteredPoints: Point[] = Array.isArray(task.points)
+        ? task.points.filter(
+              (p) =>
+                  Array.isArray(p) &&
+                  p.length >= 2 &&
+                  Number.isFinite(p[0]) &&
+                  Number.isFinite(p[1]),
+          )
+        : [];
     const rawPoints: Point[] =
-        Array.isArray(task.points) && task.points.length > 0
-            ? task.points.filter(
-                  (p) =>
-                      Array.isArray(p) &&
-                      p.length >= 2 &&
-                      Number.isFinite(p[0]) &&
-                      Number.isFinite(p[1]),
-              )
+        filteredPoints.length > 0
+            ? filteredPoints
             : [
                   [1, 1],
                   [2, 4],

@@ -197,7 +197,7 @@ const module: AlgorithmModule = {
             "LeetCode 167, Two Sum II, problem and editorial",
         ],
         workedExample:
-            "For [1,2,3,4,5,11] and target 15, left at 1 and right at 11 sum to 12, too small, so move left to 2; the sum 13 is still small; left at 4 gives 15, so the indices of 4 and 11 are returned.",
+            "For [1,2,3,4,5,11] and target 15, index 0 (value 1) and index 5 (value 11) sum to 12, too small, so left advances; 2+11 and 3+11 are still too small; 4+11 = 15, so indices 3 and 5 are returned.",
     },
     id: "two-pointer-pair-sum-search",
     name: "Two-Pointer Pair Sum Search",

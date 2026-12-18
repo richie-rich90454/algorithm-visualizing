@@ -274,23 +274,38 @@ function makeCells(
     });
 }
 
+const DEFAULT_CLAUSES: number[][] = [
+    [1, 2],
+    [-1, -2],
+    [3, 4],
+    [-3, 4],
+    [3, -4],
+];
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    void input;
-    const variables = 4;
-    const clauses: number[][] = [
-        [1, 2],
-        [-1, -2],
-        [3, 4],
-        [-3, 4],
-        [3, -4],
-    ];
+    const task = (input as { variables?: number; clauses?: number[][] } | null) ?? {};
+    const variables =
+        Number.isInteger(task.variables) && (task.variables as number) > 0
+            ? Math.min(10, task.variables as number)
+            : 4;
+    const clauses: number[][] =
+        Array.isArray(task.clauses) && task.clauses.length > 0
+            ? task.clauses
+                  .map((clause) =>
+                      Array.isArray(clause)
+                          ? clause.filter((lit) => Number.isInteger(lit) && lit !== 0)
+                          : [],
+                  )
+                  .filter((clause) => clause.length > 0)
+            : DEFAULT_CLAUSES;
     const { events } = stalmarckSolve(variables, clauses);
 
     for (let step = 0; step < events.length; step += 1) {
         const event = events[step] as StalEvent;
         const states = new Map<number, EntityState>();
         if (event.kind === "assume") {
-            const next = Object.keys(event.assignment).length + 1;
+            let next = 1;
+            while (next <= variables && event.assignment[next] !== undefined) next += 1;
             states.set(Math.min(variables, next), "comparing");
         }
         if (event.kind === "branch") {

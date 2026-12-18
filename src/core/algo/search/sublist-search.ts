@@ -76,7 +76,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         return;
     }
-    for (let start = 0; start + pattern.length <= list.length && step < 11; start += 1) {
+    // shortcut: the animation shows at most 11 steps; the answer below is verified separately.
+    let capped = false;
+    for (let start = 0; start + pattern.length <= list.length; start += 1) {
+        if (step >= 11) {
+            capped = true;
+            break;
+        }
         yield {
             stepNumber: step,
             entities: makeBars(list, new Map([[start, "highlight"]])),
@@ -125,7 +131,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(list),
         edges: [],
-        description: `Scan finished: every start position has been tried or the match was found.`,
+        description: capped
+            ? `Scan capped for the animation after ${step} steps; the verified answer follows.`
+            : `Scan finished: every start position has been tried or the match was found.`,
         codeLineNumber: 4,
         layout: "array",
         meta: { comparisons },

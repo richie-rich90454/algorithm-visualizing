@@ -86,7 +86,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const best = new Map<string, number>([[start, 0]]);
     const frontier: Array<[string, number]> = [[start, 0]];
     const expanded = new Set<string>();
-    while (frontier.length > 0 && step < 13) {
+    let capped = false;
+    while (frontier.length > 0) {
+        if (step >= 40) {
+            capped = true;
+            break;
+        }
         frontier.sort((x, y) => x[1] - y[1]);
         const [current, g] = frontier.shift() as [string, number];
         if (expanded.has(current)) continue;
@@ -155,10 +160,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeNodes(best),
         edges: [],
-        description: `Goal ${goal} is unreachable after ${expansions} expansions.`,
+        description: capped
+            ? `Stopped at the frame cap after ${expansions} expansions: result undecided.`
+            : `Goal ${goal} is unreachable after ${expansions} expansions.`,
         codeLineNumber: 2,
         layout: "graph",
-        meta: { expansions, start, goal },
+        meta: { expansions, start, goal, undecided: capped },
     };
 }
 

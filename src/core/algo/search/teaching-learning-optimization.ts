@@ -158,6 +158,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const improved = objective(candidate) < objective(before);
             if (improved) {
                 positions[i] = candidate;
+                bestValue = Math.min(bestValue, objective(candidate));
             }
             yield frame(
                 new Map<number, EntityState>([[i, improved ? "swapped" : "active"]]),
