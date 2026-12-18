@@ -40,10 +40,9 @@ const DEFAULT_MODEL: Point[] = [
 const DEFAULT_ANGLE = Math.PI / 6;
 const DEFAULT_T: Point = [4, 1];
 const DEFAULT_SCENE: Point[] = [
-    ...applyRigid(DEFAULT_MODEL, DEFAULT_ANGLE, DEFAULT_T).map(([x, y], i) => [
-        x + ((i % 3) - 1) * 0.04,
-        y + ((i % 2) - 0.5) * 0.05,
-    ] as Point),
+    ...applyRigid(DEFAULT_MODEL, DEFAULT_ANGLE, DEFAULT_T).map(
+        ([x, y], i) => [x + ((i % 3) - 1) * 0.04, y + ((i % 2) - 0.5) * 0.05] as Point,
+    ),
     [0, 4],
     [6, 0],
 ];
@@ -144,14 +143,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
     };
 
-    yield frame(0, `Rigid CPD with ${n} model points and ${m} scene points, outlier weight ${w}.`, null);
+    yield frame(
+        0,
+        `Rigid CPD with ${n} model points and ${m} scene points, outlier weight ${w}.`,
+        null,
+    );
 
-    yield frame(1, `Initialize the transform to identity and sigma^2 = ${sigma2.toFixed(4)} from pair distances.`, null);
+    yield frame(
+        1,
+        `Initialize the transform to identity and sigma^2 = ${sigma2.toFixed(4)} from pair distances.`,
+        null,
+    );
 
     for (let iteration = 0; iteration < iterations; iteration += 1) {
         // E-step.
         const p: number[][] = Array.from({ length: m }, () => new Array<number>(n).fill(0));
-        const c = 2 * Math.PI * sigma2 * (w / Math.max(1e-9, 1 - w)) * (m / Math.max(1, n));
+        const c = 2 * Math.PI * sigma2 * (w / Math.max(1e-9, 1 - w)) * (n / Math.max(1, m));
         const current = transformed();
         for (let mi = 0; mi < m; mi += 1) {
             const y = scene[mi] as Point;
@@ -161,7 +168,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 p[mi]![ni] = Math.exp(-d2 / (2 * sigma2));
             }
         }
-        yield frame(2, `Iteration ${iteration}: Gaussian responsibilities from the current residuals.`, p, { iteration });
+        yield frame(
+            2,
+            `Iteration ${iteration}: Gaussian responsibilities from the current residuals.`,
+            p,
+            { iteration },
+        );
 
         for (let mi = 0; mi < m; mi += 1) {
             const row = p[mi];
@@ -170,7 +182,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const denom = rowSum + c;
             for (let ni = 0; ni < n; ni += 1) row[ni] = (row[ni] ?? 0) / denom;
         }
-        yield frame(3, `Normalize responsibilities, including the uniform outlier term ${c.toExponential(2)}.`, p, { iteration });
+        yield frame(
+            3,
+            `Normalize responsibilities, including the uniform outlier term ${c.toExponential(2)}.`,
+            p,
+            { iteration },
+        );
 
         // M-step.
         let np = 0;
@@ -252,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         sigma2 = Math.max(1e-6, residual / (np * d));
-        yield frame(6, `Iteration ${iteration}: sigma^2 updated to ${sigma2.toFixed(5)}.`, p, {
+        yield frame(5, `Iteration ${iteration}: sigma^2 updated to ${sigma2.toFixed(5)}.`, p, {
             iteration,
             residual: Math.sqrt(sigma2),
         });
@@ -271,7 +288,12 @@ const module: AlgorithmModule = {
     name: "Coherent Point Drift (Rigid)",
     category: "geometry",
     complexity: { time: "O(iterations·M·N)", space: "O(M·N)" },
-    defaultInput: { model: DEFAULT_MODEL, scene: DEFAULT_SCENE, outlierWeight: 0.1, iterations: 12 },
+    defaultInput: {
+        model: DEFAULT_MODEL,
+        scene: DEFAULT_SCENE,
+        outlierWeight: 0.1,
+        iterations: 12,
+    },
     visualType: "point",
     run,
     pseudocode: [
@@ -280,8 +302,8 @@ const module: AlgorithmModule = {
         "E-step: compute P[m][n] from the Gaussian of ||y_m - T(x_n)||^2",
         "normalize each scene point's responsibilities, including the outlier term",
         "M-step: compute weighted centroids of X and Y",
-        "solve the 2D rotation maximizing the weighted correlation, then set t = mu_Y - R mu_X",
-        "update sigma^2 from the residuals and repeat until convergence",
+        "solve the 2D rotation maximizing the weighted correlation, set t, update sigma^2, repeat",
+        "done: return the registered transform",
     ],
     education: {
         intuition:

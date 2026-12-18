@@ -18,4 +18,9 @@ describe("StockIIITwoTransactions", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("finds the textbook maximum profit of 6", () => {
+        const frames = [...mod.run(mod.defaultInput)];
+        expect(frames[frames.length - 1]?.meta["answer"]).toBe(6);
+    });
 });

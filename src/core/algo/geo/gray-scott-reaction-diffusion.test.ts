@@ -35,7 +35,8 @@ function fieldsOf(frame: VisualFrame, size: number): { u: number[][]; v: number[
 }
 
 function lap(field: number[][], r: number, c: number, size: number): number {
-    const at = (rr: number, cc: number): number => field[(rr + size) % size]?.[(cc + size) % size] ?? 0;
+    const at = (rr: number, cc: number): number =>
+        field[(rr + size) % size]?.[(cc + size) % size] ?? 0;
     return at(r - 1, c) + at(r + 1, c) + at(r, c - 1) + at(r, c + 1) - 4 * at(r, c);
 }
 
@@ -45,7 +46,7 @@ describe("GrayScottReactionDiffusion", () => {
         const size = params.size;
         const frames = collect(params);
         const initial = fieldsOf(frames[0] as VisualFrame, size);
-        const firstSwap = frames.find((frame) => frame.codeLineNumber === 5);
+        const firstSwap = frames.find((frame) => frame.codeLineNumber === 4);
         expect(firstSwap).toBeDefined();
         const actual = fieldsOf(firstSwap as VisualFrame, size);
 
@@ -55,7 +56,8 @@ describe("GrayScottReactionDiffusion", () => {
                 const vv = initial.v[r]?.[c] ?? 0;
                 const reaction = uu * vv * vv;
                 const du = params.Du * lap(initial.u, r, c, size) - reaction + params.F * (1 - uu);
-                const dv = params.Dv * lap(initial.v, r, c, size) + reaction - (params.F + params.K) * vv;
+                const dv =
+                    params.Dv * lap(initial.v, r, c, size) + reaction - (params.F + params.K) * vv;
                 const expectedU = Math.max(0, Math.min(1, uu + params.dt * du));
                 const expectedV = Math.max(0, Math.min(1, vv + params.dt * dv));
                 expect(actual.u[r]?.[c]).toBeCloseTo(expectedU, 10);

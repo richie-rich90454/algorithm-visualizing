@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (i < k * r) {
                 yield frame(
-                    5,
+                    4,
                     new Map([[`${i},${k}`, "error"]]),
                     `Infeasible: ${k} block(s) of size at least ${r} need ${k * r} items but only ${i} exist.`,
                     { i, k, needed: k * r },
@@ -163,7 +163,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if ((table[n]?.[k] ?? 0) > 0) finalStates.set(`${n},${k}`, "sorted");
     }
     yield frame(
-        6,
+        5,
         finalStates,
         `Done: row ${n} counts partitions into k blocks of size at least ${r}.`,
         { answer: table[n] ?? [], table: table.map((row) => [...row]) },
@@ -183,8 +183,7 @@ const module: AlgorithmModule = {
         "for i <- 1 to n: for k <- 1 to i: compute S[i][k]",
         "join <- k * S[i-1][k], element i enters one of k blocks",
         "fresh <- C(i-1, r-1) * S[i-r][k-1], a new block of size r",
-        "S[i][k] <- join + fresh",
-        "only cells with i >= k*r can be nonzero",
+        "S[i][k] <- join + fresh; only cells with i >= k*r can be nonzero",
         "done: S[n][k] counts partitions into k blocks of size at least r",
     ],
     education: {

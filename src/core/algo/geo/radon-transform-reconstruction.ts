@@ -63,9 +63,7 @@ const DEFAULT_PHANTOM: Disk[] = [
 /** Rasterize a union of disks onto a size-by-size image. */
 function buildPhantom(size: number, disks: Disk[]): number[][] {
     const center = (size - 1) / 2;
-    const image: number[][] = Array.from({ length: size }, () =>
-        new Array<number>(size).fill(0),
-    );
+    const image: number[][] = Array.from({ length: size }, () => new Array<number>(size).fill(0));
     for (let row = 0; row < size; row += 1) {
         for (let col = 0; col < size; col += 1) {
             const x = col - center;
@@ -180,9 +178,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as RadonInput | null) ?? {};
     const size = Math.max(3, Math.min(15, Math.floor(task.size ?? 9)));
     const angleCount = Math.max(2, Math.min(16, Math.floor(task.angles ?? 8)));
-    const phantom = Array.isArray(task.phantom) && task.phantom.length > 0
-        ? task.phantom
-        : DEFAULT_PHANTOM;
+    const phantom =
+        Array.isArray(task.phantom) && task.phantom.length > 0 ? task.phantom : DEFAULT_PHANTOM;
     const center = (size - 1) / 2;
     const maxS = size;
     const detectorCount = 2 * size + 1;
@@ -211,19 +208,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { size, angles: angleCount, detectors: detectorCount, ...extra },
     });
 
-    yield emit(0, `Phantom: ${phantom.length} disk(s) rasterized on a ${size}x${size} grid.`, image);
+    yield emit(
+        0,
+        `Phantom: ${phantom.length} disk(s) rasterized on a ${size}x${size} grid.`,
+        image,
+    );
 
     for (let angleIndex = 0; angleIndex < angleCount; angleIndex += 1) {
         const theta = (angleIndex * Math.PI) / angleCount;
         const cos = Math.cos(theta);
         const sin = Math.sin(theta);
         yield emit(
-            1,
+            2,
             `Project at angle ${angleIndex}: theta = ${((theta * 180) / Math.PI).toFixed(1)} degrees.`,
             sinogram,
             new Map<string, EntityState>([[`${angleIndex},0`, "active"]]),
         );
-        yield emit(2, `Sweep detector offsets s from ${-maxS} to ${maxS}.`, sinogram);
+        yield emit(1, `Sweep detector offsets s from ${-maxS} to ${maxS}.`, sinogram);
 
         for (let detector = 0; detector < detectorCount; detector += 1) {
             const s = detector - maxS;
@@ -252,7 +253,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const filtered = filterProjection(sinogram[angleIndex] ?? []);
         sinogram[angleIndex] = filtered;
         yield emit(
-            5,
+            6,
             `Ramp-filter projection ${angleIndex}; negative lobes sharpen the profile.`,
             sinogram,
             new Map<string, EntityState>(
@@ -271,10 +272,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         yield emit(
-            6,
+            5,
             `Backproject angle ${angleIndex} across the image.`,
             reconstruction,
-            new Map<string, EntityState>([[`${Math.floor(center)},${Math.floor(center)}`, "highlight"]]),
+            new Map<string, EntityState>([
+                [`${Math.floor(center)},${Math.floor(center)}`, "highlight"],
+            ]),
         );
     }
 
@@ -307,8 +310,8 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "build the phantom image on a size x size grid",
-        "for each angle theta",
         "for each detector offset s",
+        "for each angle theta",
         "sum the image along the line x cos(theta) + y sin(theta) = s",
         "store the sum in sinogram[theta][s]",
         "filter each projection with the ramp kernel",
@@ -330,11 +333,11 @@ const module: AlgorithmModule = {
         uses: [
             "Computed tomography (CT) reconstruction",
             "Electron microscopy and cryo-tomography",
-            "Teaching the Fourier slice theorem"
+            "Teaching the Fourier slice theorem",
         ],
         references: [
             "Kak and Slaney, Principles of Computerized Tomographic Imaging, IEEE Press, 1988",
-            "Radon, Über die Bestimmung von Funktionen durch ihre Integralwerte längs gewisser Mannigfaltigkeiten, 1917"
+            "Radon, Über die Bestimmung von Funktionen durch ihre Integralwerte längs gewisser Mannigfaltigkeiten, 1917",
         ],
         workedExample:
             "A single small disk centered at (2, -1) produces a projection whose centroid follows 2·cos(theta) - 1·sin(theta): it moves right at theta = 0 and down-left as theta approaches 90 degrees. Backprojecting those shifted profiles from many angles makes the disk reappear at its true location.",

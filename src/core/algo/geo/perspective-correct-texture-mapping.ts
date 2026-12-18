@@ -54,18 +54,20 @@ function project(vertex: Vertex, focal: number): Projected {
     };
 }
 
-function makeScreen(
-    screen: number[],
-    active: number | null,
-    mark: number | null,
-): VisualEntity[] {
+function makeScreen(screen: number[], active: number | null, mark: number | null): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let y = 0; y < SCREEN; y += 1) {
         for (let x = 0; x < SCREEN; x += 1) {
             const index = y * SCREEN + x;
             const texel = screen[index] ?? -1;
             const state: EntityState =
-                active === index ? "active" : mark === index ? "comparing" : texel >= 0 ? "sorted" : "idle";
+                active === index
+                    ? "active"
+                    : mark === index
+                      ? "comparing"
+                      : texel >= 0
+                        ? "sorted"
+                        : "idle";
             cells.push({
                 id: `pixel-${x}-${y}`,
                 type: "cell" as const,
@@ -95,7 +97,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const corners: Vertex[] = [
         { position: base, u: 0, v: 0 },
         { position: [base[0] + e1[0], base[1] + e1[1], base[2] + e1[2]], u: 1, v: 0 },
-        { position: [base[0] + e1[0] + e2[0], base[1] + e1[1] + e2[1], base[2] + e1[2] + e2[2]], u: 1, v: 1 },
+        {
+            position: [base[0] + e1[0] + e2[0], base[1] + e1[1] + e2[1], base[2] + e1[2] + e2[2]],
+            u: 1,
+            v: 1,
+        },
         { position: [base[0] + e2[0], base[1] + e2[1], base[2] + e2[2]], u: 0, v: 1 },
     ];
     const projected = corners.map((corner) => project(corner, focal));
@@ -142,13 +148,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const va = projected[ia]!;
         const vb = projected[ib]!;
         const vc = projected[ic]!;
-        yield emit(
-            `Triangle ${t}: vertices ${ia}, ${ib}, ${ic}.`,
-            1,
-            null,
-            null,
-            { triangle: t, vertices: [ia, ib, ic] },
-        );
+        yield emit(`Triangle ${t}: vertices ${ia}, ${ib}, ${ic}.`, 1, null, null, {
+            triangle: t,
+            vertices: [ia, ib, ic],
+        });
 
         const minX = Math.max(0, Math.floor(Math.min(va.sx, vb.sx, vc.sx)));
         const maxX = Math.min(SCREEN - 1, Math.ceil(Math.max(va.sx, vb.sx, vc.sx)));
@@ -168,24 +171,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let py = minY; py <= maxY; py += 1) {
             for (let px = minX; px <= maxX; px += 1) {
                 const index = py * SCREEN + px;
-                const la = ((vb.sy - vc.sy) * (px - vc.sx) + (vc.sx - vb.sx) * (py - vc.sy)) / denom;
-                const lb = ((vc.sy - va.sy) * (px - vc.sx) + (va.sx - vc.sx) * (py - vc.sy)) / denom;
+                const la =
+                    ((vb.sy - vc.sy) * (px - vc.sx) + (vc.sx - vb.sx) * (py - vc.sy)) / denom;
+                const lb =
+                    ((vc.sy - va.sy) * (px - vc.sx) + (va.sx - vc.sx) * (py - vc.sy)) / denom;
                 const lc = 1 - la - lb;
                 yield emit(
                     `Pixel (${px}, ${py}): weights (${la.toFixed(3)}, ${lb.toFixed(3)}, ${lc.toFixed(3)}).`,
-                    3,
+                    2,
                     index,
                     null,
                     {
                         triangle: t,
                         pixel: [px, py],
-                        lambda: [Number(la.toFixed(4)), Number(lb.toFixed(4)), Number(lc.toFixed(4))],
+                        lambda: [
+                            Number(la.toFixed(4)),
+                            Number(lb.toFixed(4)),
+                            Number(lc.toFixed(4)),
+                        ],
                     },
                 );
                 if (la < -1e-9 || lb < -1e-9 || lc < -1e-9) {
                     yield emit(
                         `Reject (${px}, ${py}): a weight is negative, so the pixel is outside the triangle.`,
-                        4,
+                        3,
                         index,
                         null,
                         { triangle: t, pixel: [px, py], accepted: false },
@@ -194,7 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 }
                 yield emit(
                     `Accept (${px}, ${py}); interpolate the texture coordinates.`,
-                    4,
+                    3,
                     index,
                     null,
                     { triangle: t, pixel: [px, py], accepted: true },
@@ -204,18 +213,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const affineV = la * va.v + lb * vb.v + lc * vc.v;
                 yield emit(
                     `Affine baseline at (${px}, ${py}): u = ${affineU.toFixed(3)}, v = ${affineV.toFixed(3)}.`,
-                    5,
+                    4,
                     index,
                     null,
-                    { triangle: t, pixel: [px, py], affine: [Number(affineU.toFixed(4)), Number(affineV.toFixed(4))] },
+                    {
+                        triangle: t,
+                        pixel: [px, py],
+                        affine: [Number(affineU.toFixed(4)), Number(affineV.toFixed(4))],
+                    },
                 );
 
                 const invW = la / va.w + lb / vb.w + lc / vc.w;
-                const perspU = (la * va.u / va.w + lb * vb.u / vb.w + lc * vc.u / vc.w) / invW;
-                const perspV = (la * va.v / va.w + lb * vb.v / vb.w + lc * vc.v / vc.w) / invW;
+                const perspU =
+                    ((la * va.u) / va.w + (lb * vb.u) / vb.w + (lc * vc.u) / vc.w) / invW;
+                const perspV =
+                    ((la * va.v) / va.w + (lb * vb.v) / vb.w + (lc * vc.v) / vc.w) / invW;
                 yield emit(
                     `Perspective-correct at (${px}, ${py}): u = ${perspU.toFixed(3)}, v = ${perspV.toFixed(3)} (1/w = ${invW.toFixed(3)}).`,
-                    6,
+                    5,
                     index,
                     null,
                     {
@@ -234,7 +249,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 perspectiveV[index] = Number(perspV.toFixed(6));
                 yield emit(
                     `Sample texel (${tu}, ${tv}) = ${TEXELS[texel]} and write pixel (${px}, ${py}).`,
-                    7,
+                    5,
                     null,
                     index,
                     { triangle: t, pixel: [px, py], texel, texture: [tu, tv] },
@@ -246,7 +261,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const filled = screen.filter((texel) => texel >= 0).length;
     yield emit(
         `Done: ${filled} pixel(s) textured with perspective-correct coordinates.`,
-        8,
+        6,
         null,
         null,
         { filled, perspectiveU, perspectiveV, texels: screen },
@@ -264,12 +279,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up the textured quad in 3D, project its corners, and clear the screen",
         "for each triangle of the projected quad",
-        "  for each pixel in the triangle's screen bounding box",
-        "    compute screen-space barycentric weights",
+        "  for each pixel in the triangle's screen bounding box, compute barycentric weights",
         "    skip the pixel when any weight is negative",
         "    interpolate u and v affinely as a baseline",
-        "    divide weighted u/w and v/w by weighted 1/w for perspective-correct u and v",
-        "    sample the texture and write the texel into the pixel",
+        "    divide weighted u/w and v/w by weighted 1/w, then sample the texture and write the texel",
         "done: the screen shows the perspective-correct texture",
     ],
     education: {

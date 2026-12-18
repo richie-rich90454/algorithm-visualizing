@@ -52,7 +52,10 @@ const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_]*/g;
 
 function normalize(input: unknown): Stmt[] {
     const task = (input as Task | null) ?? {};
-    const raw = Array.isArray(task.statements) && task.statements.length > 0 ? task.statements : DEFAULT_STATEMENTS;
+    const raw =
+        Array.isArray(task.statements) && task.statements.length > 0
+            ? task.statements
+            : DEFAULT_STATEMENTS;
     const cleaned = raw
         .filter((stmt): stmt is Stmt => !!stmt && typeof stmt.dst === "string")
         .map((stmt) => ({
@@ -61,13 +64,13 @@ function normalize(input: unknown): Stmt[] {
             ...(typeof stmt.expr === "string" ? { expr: stmt.expr } : {}),
         }))
         .slice(0, 12);
-    return cleaned.length > 0
-        ? cleaned
-        : DEFAULT_STATEMENTS.map((stmt) => ({ ...stmt }));
+    return cleaned.length > 0 ? cleaned : DEFAULT_STATEMENTS.map((stmt) => ({ ...stmt }));
 }
 
 function statementText(stmt: Stmt): string {
-    return stmt.src !== undefined ? `${stmt.dst} = ${stmt.src}` : `${stmt.dst} = ${stmt.expr ?? "?"}`;
+    return stmt.src !== undefined
+        ? `${stmt.dst} = ${stmt.src}`
+        : `${stmt.dst} = ${stmt.expr ?? "?"}`;
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -89,8 +92,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
 
-    const rewriteExpr = (expr: string): string =>
-        expr.replace(IDENTIFIER, (name) => resolve(name));
+    const rewriteExpr = (expr: string): string => expr.replace(IDENTIFIER, (name) => resolve(name));
 
     const kill = (name: string): string[] => {
         const killed: string[] = [];
@@ -177,7 +179,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const killed = kill(stmt.dst);
             yield frame(
                 `Definition of ${stmt.dst} kills ${killed.length} copy pair(s): ${killed.join(", ") || "none"}.`,
-                6,
+                4,
                 { killed },
             );
         } else {
@@ -193,19 +195,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 { killed },
             );
             if (stmt.dst !== source) copies.set(stmt.dst, source);
-            yield frame(`Add the pair ${stmt.dst}=${source} to C.`, 5);
+            yield frame(`Add the pair ${stmt.dst}=${source} to C.`, 4);
         }
 
         yield frame(
             `Record the rewritten statement and the current copy set {${[...copies.entries()].map(([k, v]) => `${k}=${v}`).join(", ")}}.`,
-            7,
+            5,
         );
     }
 
     active = -1;
     yield frame(
         `Done: ${rewritten.length} statement(s) rewritten with ${copies.size} copy pair(s) left.`,
-        8,
+        6,
         { finalCopies: [...copies.entries()].map(([key, value]) => `${key}=${value}`).sort() },
     );
 }
@@ -223,9 +225,7 @@ const module: AlgorithmModule = {
         "initialize the copy set C to empty",
         "for each statement s in program order",
         "rewrite every use in s through the current copies",
-        "if s is a copy x = y: remove from C every pair naming x",
-        "then add the pair x = y to C",
-        "otherwise s defines x: remove from C every pair naming x",
+        "if s is a copy x = y: remove every pair naming x, then add x = y; otherwise remove every pair naming x",
         "record s and C",
         "done: the rewritten program and final copy set",
     ],

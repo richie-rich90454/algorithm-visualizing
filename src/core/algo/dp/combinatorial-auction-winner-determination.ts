@@ -88,7 +88,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const raw = Array.isArray(task.bids) && task.bids.length > 0 ? task.bids : DEFAULT_BIDS;
     const bids: Bid[] = raw
         .map((bid) => ({
-            items: (bid.items ?? []).filter((item) => Number.isInteger(item) && item >= 0 && item < n),
+            items: (bid.items ?? []).filter(
+                (item) => Number.isInteger(item) && item >= 0 && item < n,
+            ),
             price: Math.max(0, Math.round(bid.price ?? 0)),
         }))
         .filter((bid) => bid.items.length > 0);
@@ -189,7 +191,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeItems(n, mask, bm),
                 edges: [],
                 description: `New best for this subset: ${best}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: { n, mask, bid: b, best },
             };
@@ -202,7 +204,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeItems(n, mask, bestBid >= 0 ? (bidMask[bestBid] ?? 0) : 0),
             edges: [],
             description: `dp[${mask.toString(2).padStart(n, "0")}] = ${best}.`,
-            codeLineNumber: 7,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { n, mask, best, bid: bestBid },
         };
@@ -231,7 +233,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Optimal allocation: bids ${winners.map((b) => b + 1).join(", ")} for revenue ${
             dp[full] ?? 0
         }.`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { n, answer: dp[full] ?? 0, winners },
     };
@@ -244,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         })),
         edges: [],
         description: `Done: the best revenue is ${dp[full] ?? 0}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { n, answer: dp[full] ?? 0 },
     };
@@ -261,12 +263,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up n items and bids, each bid covering a subset at a price",
         "dp[0] <- 0; every other subset starts empty",
-        "for each subset mask in increasing order",
+        "for each subset, dp[mask] <- best over its bids or leaving an item",
         "best <- dp[mask without its lowest item]",
         "for each bid whose items all lie in mask",
-        "candidate <- bid price + dp[mask without the bid's items]",
-        "if candidate > best: best <- candidate and remember the bid",
-        "dp[mask] <- best",
+        "candidate <- bid price + dp[mask without the bid's items]; keep the better",
         "done: dp[all items] is the maximum revenue",
     ],
     education: {

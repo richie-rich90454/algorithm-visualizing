@@ -119,9 +119,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     };
 
-    yield* emit(0, `Empty ${rows}×${cols} grid, ${TILES.length} tiles, border color ${BORDER}.`, new Map(), {
-        tiles: TILES.length,
-    });
+    yield* emit(
+        0,
+        `Empty ${rows}×${cols} grid, ${TILES.length} tiles, border color ${BORDER}.`,
+        new Map(),
+        {
+            tiles: TILES.length,
+        },
+    );
 
     let solved = false;
 
@@ -147,7 +152,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (row < 0) {
             solved = true;
-            yield* emit(2, "Every cell is filled with matching edges: tiling complete.", new Map(), { complete: true });
+            yield* emit(
+                2,
+                "Every cell is filled with matching edges: tiling complete.",
+                new Map(),
+                { complete: true },
+            );
             return true;
         }
 
@@ -156,32 +166,58 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!candidate) {
                 continue;
             }
-            yield* emit(3, `Try tile T${tile} at (${row + 1}, ${col + 1}).`, new Map([[`${row},${col}`, "comparing"]]), {
-                tile,
-            });
+            yield* emit(
+                3,
+                `Try tile T${tile} at (${row + 1}, ${col + 1}).`,
+                new Map([[`${row},${col}`, "comparing"]]),
+                {
+                    tile,
+                },
+            );
 
-            yield* emit(4, "Check the north and west edges against neighbors or the border.", new Map([[`${row},${col}`, "active"]]), {
-                tile,
-            });
+            yield* emit(
+                4,
+                "Check the north and west edges against neighbors or the border.",
+                new Map([[`${row},${col}`, "active"]]),
+                {
+                    tile,
+                },
+            );
             const north = row === 0 ? BORDER : (TILES[cells[row - 1]?.[col] ?? -1]?.s ?? -1);
             const west = col === 0 ? BORDER : (TILES[cells[row]?.[col - 1] ?? -1]?.e ?? -1);
             const northOk = candidate.n === north;
             const westOk = candidate.w === west;
 
-            yield* emit(5, "Check the south and east edges where a neighbor is already fixed.", new Map([[`${row},${col}`, "active"]]), {
-                tile,
-            });
+            yield* emit(
+                5,
+                "Check the south and east edges where a neighbor is already fixed.",
+                new Map([[`${row},${col}`, "active"]]),
+                {
+                    tile,
+                },
+            );
             const southNeighbor = cells[row + 1]?.[col] ?? -1;
             const eastNeighbor = cells[row]?.[col + 1] ?? -1;
-            const south = southNeighbor >= 0 ? (TILES[southNeighbor]?.n ?? -1) : row === rows - 1 ? BORDER : -1;
-            const east = eastNeighbor >= 0 ? (TILES[eastNeighbor]?.w ?? -1) : col === cols - 1 ? BORDER : -1;
+            const south =
+                southNeighbor >= 0
+                    ? (TILES[southNeighbor]?.n ?? -1)
+                    : row === rows - 1
+                      ? BORDER
+                      : -1;
+            const east =
+                eastNeighbor >= 0 ? (TILES[eastNeighbor]?.w ?? -1) : col === cols - 1 ? BORDER : -1;
             const southOk = south < 0 || candidate.s === south;
             const eastOk = east < 0 || candidate.e === east;
 
             if (!northOk || !westOk || !southOk || !eastOk) {
-                yield* emit(6, `T${tile} mismatches an edge: reject it.`, new Map([[`${row},${col}`, "error"]]), {
-                    tile,
-                });
+                yield* emit(
+                    6,
+                    `T${tile} mismatches an edge: reject it.`,
+                    new Map([[`${row},${col}`, "error"]]),
+                    {
+                        tile,
+                    },
+                );
                 continue;
             }
 
@@ -189,23 +225,30 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (target) {
                 target[col] = tile;
             }
-            yield* emit(7, `Place T${tile} and recurse.`, new Map([[`${row},${col}`, "sorted"]]), { tile });
+            yield* emit(3, `Place T${tile} and recurse.`, new Map([[`${row},${col}`, "sorted"]]), {
+                tile,
+            });
             if (yield* solve()) {
                 return true;
             }
             if (target) {
                 target[col] = -1;
             }
-            yield* emit(8, `The recursion failed: remove T${tile} and try the next tile.`, new Map([[`${row},${col}`, "swapped"]]), {
-                tile,
-            });
+            yield* emit(
+                7,
+                `The recursion failed: remove T${tile} and try the next tile.`,
+                new Map([[`${row},${col}`, "swapped"]]),
+                {
+                    tile,
+                },
+            );
         }
         return false;
     }
 
     yield* solve();
     yield* emit(
-        9,
+        8,
         solved ? "Return the first complete tiling." : "No tiling exists for this tile set.",
         new Map(),
         { solved },
@@ -251,11 +294,10 @@ const module: AlgorithmModule = {
         "set up the grid, the tile set, and the border color",
         "pick the next empty cell in row-major order",
         "if no cell is empty, the tiling is complete",
-        "try each tile in the tile set",
+        "try each tile in the tile set: place it and recurse",
         "check the north and west edges against neighbors and the border",
         "check the south and east edges when those neighbors are fixed",
         "if an edge mismatches, reject the tile",
-        "place the tile and recurse",
         "if the recursion fails, remove the tile and try the next",
         "return the first complete tiling",
     ],

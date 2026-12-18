@@ -31,7 +31,15 @@ const module: AlgorithmModule = {
     name: "Vicsek Flocking Model",
     category: "geometry",
     complexity: { time: "O(steps * n^2)", space: "O(n)" },
-    defaultInput: { particles: 48, box: 100, radius: 12, speed: 1, noise: 0.4, steps: 20, seed: 11 },
+    defaultInput: {
+        particles: 48,
+        box: 100,
+        radius: 12,
+        speed: 1,
+        noise: 0.4,
+        steps: 20,
+        seed: 11,
+    },
     visualType: "point",
     run: function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const task =
@@ -51,7 +59,9 @@ const module: AlgorithmModule = {
         const radius = Number.isFinite(task.radius) ? Math.max(0.5, Number(task.radius)) : 12;
         const speed = Number.isFinite(task.speed) ? Math.max(0, Number(task.speed)) : 1;
         const noise = Number.isFinite(task.noise) ? Math.max(0, Number(task.noise)) : 0.4;
-        const steps = Number.isFinite(task.steps) ? Math.max(0, Math.min(60, Math.floor(Number(task.steps)))) : 20;
+        const steps = Number.isFinite(task.steps)
+            ? Math.max(0, Math.min(60, Math.floor(Number(task.steps))))
+            : 20;
         const seed = Number.isFinite(task.seed) ? Math.floor(Number(task.seed)) : 11;
         const random = mulberry32(seed);
 
@@ -182,20 +192,21 @@ const module: AlgorithmModule = {
                 xs[i] = ((xs[i]! % box) + box) % box;
                 ys[i] = ((ys[i]! % box) + box) % box;
             }
-            yield frame(`Wrap positions back into the ${box} by ${box} periodic box.`, 5);
+            yield frame(`Wrap positions back into the ${box} by ${box} periodic box.`, 4);
 
-            yield frame(`Order parameter phi = ${orderParameter().toFixed(3)} after step ${s + 1}.`, 6);
+            yield frame(
+                `Order parameter phi = ${orderParameter().toFixed(3)} after step ${s + 1}.`,
+                1,
+            );
         }
-        yield frame(`Done: order parameter phi = ${orderParameter().toFixed(3)}.`, 7);
+        yield frame(`Done: order parameter phi = ${orderParameter().toFixed(3)}.`, 5);
     },
     pseudocode: [
         "place particles with seeded random positions and headings",
-        "for each simulation step",
+        "for each simulation step: measure the order parameter as the mean heading vector length",
         "average the headings of neighbors within radius r",
         "add a small random perturbation to each average",
-        "move each particle along its new heading",
-        "wrap positions around the periodic box",
-        "measure the order parameter as the mean heading vector length",
+        "move each particle along its new heading and wrap positions around the periodic box",
         "done: aligned groups emerge when the noise is low",
     ],
     education: {

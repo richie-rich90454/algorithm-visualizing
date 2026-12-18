@@ -174,15 +174,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
 
     if (n === 0) {
-        yield frame(0, "Empty strand - the minimum free energy is zero.");
-        yield frame(8, "Answer: minimum free energy 0 for the empty strand.", new Map(), { energy: 0 });
+        yield frame(5, "Empty strand - the minimum free energy is zero.");
+        yield frame(8, "Answer: minimum free energy 0 for the empty strand.", new Map(), {
+            energy: 0,
+        });
         return;
     }
 
     const m0At = (i: number, j: number): number => (i > j ? 0 : (m0[i]?.[j] ?? INF));
 
     yield frame(
-        0,
+        5,
         `Zuker folding of "${sequence}": V, M0, M1 start at infinity and W starts empty.`,
     );
 
@@ -200,19 +202,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (j - i - 1 >= MIN_HAIRPIN && canPair(sequence[i] as string, sequence[j] as string)) {
                 let best = hairpinEnergy(j - i - 1);
                 yield frame(
-                    2,
+                    4,
                     `Pair (${i}, ${j}) "${sequence[i]}-${sequence[j]}": hairpin with ${j - i - 1} unpaired bases costs ${best}.`,
                     new Map([[`v-${i}-${j}`, "comparing"]]),
                     { i, j, candidate: best },
                 );
 
-                if (i + 1 <= j - 1 && canPair(sequence[i + 1] as string, sequence[j - 1] as string)) {
+                if (
+                    i + 1 <= j - 1 &&
+                    canPair(sequence[i + 1] as string, sequence[j - 1] as string)
+                ) {
                     const inner = v[i + 1]?.[j - 1] ?? INF;
                     if (inner < INF) {
-                        const candidate = inner + stackEnergy(sequence[i] as string, sequence[j] as string);
+                        const candidate =
+                            inner + stackEnergy(sequence[i] as string, sequence[j] as string);
                         best = Math.min(best, candidate);
                         yield frame(
-                            3,
+                            2,
                             `Stack (${i}, ${j}) on (${i + 1}, ${j - 1}): ${inner} + ${stackEnergy(sequence[i] as string, sequence[j] as string)} = ${candidate}.`,
                             new Map([
                                 [`v-${i}-${j}`, "comparing"],
@@ -240,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         if (candidate < best || first) {
                             best = Math.min(best, candidate);
                             yield frame(
-                                4,
+                                1,
                                 `Inner pair (${ip}, ${jp}) with ${left} and ${right} unpaired bases: ${inner} + ${loopEnergy(left, right)} = ${candidate}.`,
                                 new Map([
                                     [`v-${i}-${j}`, "comparing"],
@@ -259,7 +265,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                         const candidate = inside + MULTI_CLOSING;
                         best = Math.min(best, candidate);
                         yield frame(
-                            5,
+                            0,
                             `Multiloop closed by (${i}, ${j}): M1 ${inside} + closing ${MULTI_CLOSING} = ${candidate}.`,
                             new Map([[`v-${i}-${j}`, "comparing"]]),
                             { i, j, candidate },
@@ -269,7 +275,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
                 v[i]![j] = best;
                 yield frame(
-                    1,
+                    3,
                     `V[${i}][${j}] = ${best} for the interval "${sequence.slice(i, j + 1)}".`,
                     new Map([[`v-${i}-${j}`, "comparing"]]),
                     { i, j, energy: best },
@@ -345,12 +351,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "set up V[i][j] <- infinity, M0[i][j] <- infinity, M1[i][j] <- infinity, and W[j] <- infinity",
+        "for a multiloop: V[i][j] <- min(V[i][j], M1[i+1][j-1] + closing penalty), where M1 is at least one branch",
+        "for every inner pair (i', j'): add the bulge or internal loop cost to V[i'][j']",
+        "stack the next pair: V[i][j] <- min(V[i][j], V[i+1][j-1] + stack energy)",
         "V[i][j] is the best energy when i pairs with j; W[j] is the best energy for the prefix ending at j",
         "if s[i] pairs with s[j] and the loop is long enough: try a hairpin closing the interval",
-        "stack the next pair: V[i][j] <- min(V[i][j], V[i+1][j-1] + stack energy)",
-        "for every inner pair (i', j'): add the bulge or internal loop cost to V[i'][j']",
-        "for a multiloop: V[i][j] <- min(V[i][j], M1[i+1][j-1] + closing penalty), where M1 is at least one branch",
+        "set up V[i][j] <- infinity, M0[i][j] <- infinity, M1[i][j] <- infinity, and W[j] <- infinity",
         "update M0 and M1 for this interval: a branch costs V[i][k] + branch penalty and unpaired bases cost one each",
         "W[j] <- min(W[j-1], min over i of W[i-1] + V[i][j]) after all intervals ending at j are final",
         "answer <- W[n-1], the minimum free energy of the whole strand",

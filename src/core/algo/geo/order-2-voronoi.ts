@@ -225,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     poly,
                     `pair-${pairIndex}`,
-                    2,
+                    1,
                     `Next constraint: exclude site ${k}.`,
                     pairStates,
                     {
@@ -245,7 +245,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     poly,
                     `pair-${pairIndex}`,
-                    3,
+                    2,
                     `Keep points closer to ${i} than to ${k}.`,
                     new Map([...pairStates, [k, "comparing"]]),
                     { pair: [i, j], other: k, area: area(poly) },
@@ -262,7 +262,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     poly,
                     `pair-${pairIndex}`,
-                    4,
+                    3,
                     `Keep points closer to ${j} than to ${k}.`,
                     new Map([...pairStates, [k, "comparing"]]),
                     { pair: [i, j], other: k, area: area(poly) },
@@ -276,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield frame(
                     poly,
                     `pair-${pairIndex}`,
-                    5,
+                    4,
                     `Pair {${i}, ${j}} has a nonempty cell of area ${area(poly).toFixed(3)}.`,
                     new Map([
                         [i, "sorted"],
@@ -309,7 +309,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities,
         edges,
         description: `Done: ${keptPairs.length} nonempty order-2 cells.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "point",
         meta: {
             sites: n,
@@ -340,10 +340,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "read sites and start each pair's cell as a large bounding box",
-        "for every pair of sites {i, j}",
-        "  for every other site k",
-        "    clip the cell to points closer to i than k",
-        "    clip the cell to points closer to j than k",
+        "for every pair of sites {i, j}, for every other site k",
+        "  clip the cell to points closer to i than k",
+        "  clip the cell to points closer to j than k",
         "  if the cell is nonempty, keep its polygon",
         "done: order-2 Voronoi cells, each point belongs to its two nearest sites",
     ],

@@ -93,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const product = (counts[i] ?? 0) * (counts[j] ?? 0);
             total += product;
             yield frame(
-                4,
+                6,
                 new Map([
                     [i, "active"],
                     [j, "active"],
@@ -114,7 +114,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         }
         counts[m] = total;
-        yield frame(6, new Map([[m, "sorted"]]), `T(${m}) = ${total} unordered binary trees.`, {
+        yield frame(4, new Map([[m, "sorted"]]), `T(${m}) = ${total} unordered binary trees.`, {
             n,
             leaves: m,
             value: total,
@@ -140,9 +140,9 @@ const module: AlgorithmModule = {
         "for n from 2 to target",
         "  total <- 0",
         "  for i from 1 to floor((n-1)/2)",
-        "    total <- total + T[i] * T[n-i]",
-        "  if n is even: total <- total + T[n/2] * (T[n/2] + 1) / 2",
         "  T[n] <- total",
+        "  if n is even: total <- total + T[n/2] * (T[n/2] + 1) / 2",
+        "    total <- total + T[i] * T[n-i]",
         "report T[target] as the number of unordered binary trees with target leaves",
     ],
     education: {

@@ -61,7 +61,8 @@ function node(id: string, p: Pt, label: string, state: EntityState): VisualEntit
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[] } | null) ?? {};
-    const pts: Pt[] = Array.isArray(task.points) && task.points.length > 0 ? task.points : DEFAULT_POINTS;
+    const pts: Pt[] =
+        Array.isArray(task.points) && task.points.length > 0 ? task.points : DEFAULT_POINTS;
     const n = pts.length;
 
     const objective = (p: Pt): number =>
@@ -131,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const nearest = Math.min(...distances);
         yield frame(
-            4,
+            3,
             nearest < epsilon
                 ? "The estimate sits on a point: the distance is clamped so the weights stay finite."
                 : "No point coincides with the estimate: no clamping is needed.",
@@ -142,16 +143,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         const moved = Math.hypot(next[0] - estimate[0], next[1] - estimate[1]);
         estimate = next;
-        yield frame(3, `Moved the estimate to the weighted average (${next[0].toFixed(3)}, ${next[1].toFixed(3)}).`, "active", {
-            iteration,
-            moved,
-            objective: objective(estimate),
-        });
+        yield frame(
+            4,
+            `Moved the estimate to the weighted average (${next[0].toFixed(3)}, ${next[1].toFixed(3)}).`,
+            "active",
+            {
+                iteration,
+                moved,
+                objective: objective(estimate),
+            },
+        );
         step += 1;
 
         const converged = moved < tolerance;
         yield frame(
-            5,
+            4,
             converged
                 ? `The estimate moved only ${moved.toExponential(2)}: converged.`
                 : `The estimate moved ${moved.toFixed(4)}: keep iterating.`,
@@ -164,10 +170,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (converged) break;
     }
 
-    yield frame(6, `Done: the geometric median is (${estimate[0].toFixed(4)}, ${estimate[1].toFixed(4)}) with total distance ${objective(estimate).toFixed(4)}.`, "sorted", {
-        iteration,
-        objective: objective(estimate),
-    });
+    yield frame(
+        5,
+        `Done: the geometric median is (${estimate[0].toFixed(4)}, ${estimate[1].toFixed(4)}) with total distance ${objective(estimate).toFixed(4)}.`,
+        "sorted",
+        {
+            iteration,
+            objective: objective(estimate),
+        },
+    );
 }
 
 const module: AlgorithmModule = {
@@ -177,7 +188,7 @@ const module: AlgorithmModule = {
         invariants: [
             "Every iterate is a convex combination of the input points, so it lies in their convex hull.",
             "The total distance never increases from one iteration to the next.",
-            "At a fixed point the weighted average returns the same estimate."
+            "At a fixed point the weighted average returns the same estimate.",
         ],
         correctness:
             "The objective is a sum of convex distance functions, hence convex. Weiszfeld's update is the first-order fixed-point condition of that objective: at a point where the update returns itself, the gradient sum of unit vectors toward the points is zero. For a convex function a zero gradient is a global minimum, so when the iteration converges it converges to a geometric median. The clamp on tiny distances keeps the update defined when the estimate lands exactly on an input point.",
@@ -186,14 +197,14 @@ const module: AlgorithmModule = {
         uses: [
             "Robust location estimation when samples contain outliers",
             "Facility placement that minimizes total travel distance",
-            "Aggregating coordinates that resist a single bad reading"
+            "Aggregating coordinates that resist a single bad reading",
         ],
         references: [
             "Weiszfeld, Sur les points terrestres les plus rapprochés d'un nombre donné de points, 1937",
-            "Vardi and Zhang, The Multivariate L1-Median and Associated Data Depth, PNAS, 2000"
+            "Vardi and Zhang, The Multivariate L1-Median and Associated Data Depth, PNAS, 2000",
         ],
         workedExample:
-            "For the square corners (0,0), (4,0), (0,4), (4,4) the mean is (2,2), which is also the geometric median by symmetry. Adding an outlier at (100,100) barely moves the median because its distance weight shrinks as the estimate approaches the square, while the mean jumps to (21.6,21.6)."
+            "For the square corners (0,0), (4,0), (0,4), (4,4) the mean is (2,2), which is also the geometric median by symmetry. Adding an outlier at (100,100) barely moves the median because its distance weight shrinks as the estimate approaches the square, while the mean jumps to (21.6,21.6).",
     },
 
     id: "geometric-median-weiszfeld",
@@ -207,9 +218,8 @@ const module: AlgorithmModule = {
         "start with the coordinate-wise average as the estimate",
         "measure each data point's distance to the estimate",
         "weight each point by the reciprocal of its distance",
-        "move the estimate to the weighted average of the points",
         "guard against dividing by zero when the estimate hits a point",
-        "stop when the estimate moves less than a tolerance",
+        "move to the weighted average; stop when the move is below the tolerance",
         "done: the geometric median minimizes the total distance",
     ],
 };

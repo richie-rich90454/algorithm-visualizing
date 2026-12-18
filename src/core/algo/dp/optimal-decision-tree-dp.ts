@@ -188,7 +188,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 3,
                 new Map([
                     ...members(no, n).map((index) => [index, "highlight"] as [number, EntityState]),
-                    ...members(yes, n).map((index) => [index, "comparing"] as [number, EntityState]),
+                    ...members(yes, n).map(
+                        (index) => [index, "comparing"] as [number, EntityState],
+                    ),
                 ]),
                 `Test f${feature}: ${size(no)} items go left and ${size(yes)} go right.`,
                 { feature, left: size(no), right: size(yes) },
@@ -200,7 +202,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const costYes = memo.get(yes) ?? Number.POSITIVE_INFINITY;
             if (!Number.isFinite(costNo) || !Number.isFinite(costYes)) continue;
 
-            const candidate = 1 + (size(no) / size(mask)) * costNo + (size(yes) / size(mask)) * costYes;
+            const candidate =
+                1 + (size(no) / size(mask)) * costNo + (size(yes) / size(mask)) * costYes;
             yield frame(
                 4,
                 new Map(list.map((index) => [index, "comparing"] as [number, EntityState])),
@@ -212,7 +215,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 best = candidate;
                 choice.set(mask, feature);
                 yield frame(
-                    5,
+                    4,
                     new Map(list.map((index) => [index, "sorted"] as [number, EntityState])),
                     `New best for this subset: ${candidate.toFixed(3)}.`,
                     { feature, best },
@@ -222,8 +225,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         memo.set(mask, best);
         yield frame(
-            6,
-            new Map(list.map((index) => [index, best < Number.POSITIVE_INFINITY ? "sorted" : "error"] as [number, EntityState])),
+            4,
+            new Map(
+                list.map(
+                    (index) =>
+                        [index, best < Number.POSITIVE_INFINITY ? "sorted" : "error"] as [
+                            number,
+                            EntityState,
+                        ],
+                ),
+            ),
             Number.isFinite(best)
                 ? `Subset cost is ${best.toFixed(3)}; store it for reuse.`
                 : "No feature separates this subset, so its cost stays infinite.",
@@ -236,14 +247,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const answer = memo.get(full) ?? Number.POSITIVE_INFINITY;
     yield frame(
-        7,
-        new Map(Array.from({ length: n }, (_, index) => [index, "sorted"] as [number, EntityState])),
+        5,
+        new Map(
+            Array.from({ length: n }, (_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Minimum expected tests = ${answer.toFixed(3)}.`,
         { answer: Number.isFinite(answer) ? answer : -1 },
     );
     yield frame(
-        8,
-        new Map(Array.from({ length: n }, (_, index) => [index, "sorted"] as [number, EntityState])),
+        6,
+        new Map(
+            Array.from({ length: n }, (_, index) => [index, "sorted"] as [number, EntityState]),
+        ),
         `Done: the optimal tree needs ${answer.toFixed(3)} tests on average.`,
         { answer: Number.isFinite(answer) ? answer : -1, rootFeature: choice.get(full) ?? -1 },
     );
@@ -263,9 +278,7 @@ const module: AlgorithmModule = {
         "solve(S):",
         "  if all labels in S agree: return 0",
         "  for each feature f that splits S into S0 and S1:",
-        "    candidate <- 1 + (|S0|/|S|) * solve(S0) + (|S1|/|S|) * solve(S1)",
-        "    memo[S] <- min(memo[S], candidate)",
-        "  return memo[S]",
+        "    candidate <- 1 + (|S0|/|S|) * solve(S0) + (|S1|/|S|) * solve(S1); memo[S] <- min(memo[S], candidate); return memo[S]",
         "answer <- solve(all items)",
         "done: answer is the minimum expected number of tests",
     ],

@@ -31,12 +31,7 @@
  *   - The same seed always produces the same cluster.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEntity, VisualFrame } from "@/types";
 
 interface Task {
     particles?: number;
@@ -88,9 +83,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             label: index === 0 ? "S" : "",
             value: [cell[0], cell[1]],
             state:
-                newest && newest[0] === cell[0] && newest[1] === cell[1]
-                    ? "highlight"
-                    : "sorted",
+                newest && newest[0] === cell[0] && newest[1] === cell[1] ? "highlight" : "sorted",
             x: cell[0] * 15,
             y: -cell[1] * 15,
             width: 0,
@@ -144,11 +137,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             Math.round(launchRadius * Math.sin(angle)),
         ];
         walker = occupied.has(key(start)) ? [launchRadius, 0] : start;
-        yield frame(1, `Launch direction ${angle.toFixed(3)} radians for particle ${particle + 1}.`, {
-            particle: particle + 1,
-            angle,
-        });
-        yield frame(2, `Walker starts at (${walker[0]}, ${walker[1]}) and begins to diffuse.`);
+        yield frame(
+            1,
+            `Launch direction ${angle.toFixed(3)} radians for particle ${particle + 1}.`,
+            {
+                particle: particle + 1,
+                angle,
+            },
+        );
+        yield frame(1, `Walker starts at (${walker[0]}, ${walker[1]}) and begins to diffuse.`);
 
         let steps = 0;
         let walkFrames = 0;
@@ -179,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     newest = parked;
                     walker = parked;
                 }
-                yield frame(4, "Step cap reached; the walker is parked on an empty neighbor.", {
+                yield frame(5, "Step cap reached; the walker is parked on an empty neighbor.", {
                     particle: particle + 1,
                     steps,
                     capped: true,
@@ -194,10 +191,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     Math.round(launchRadius * Math.cos(relaunch)),
                     Math.round(launchRadius * Math.sin(relaunch)),
                 ];
-                yield frame(5, "Walker entered an occupied cell; restarting on the launch circle.", {
-                    particle: particle + 1,
-                    restarts,
-                });
+                yield frame(
+                    4,
+                    "Walker entered an occupied cell; restarting on the launch circle.",
+                    {
+                        particle: particle + 1,
+                        restarts,
+                    },
+                );
                 continue;
             }
 
@@ -210,7 +211,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 ];
                 boundsChecked = true;
                 yield frame(
-                    5,
+                    4,
                     `Walker strayed past the kill radius ${killRadius.toFixed(1)} and restarts on the launch circle.`,
                     { particle: particle + 1, restarts },
                 );
@@ -220,7 +221,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!boundsChecked && steps >= 15) {
                 boundsChecked = true;
                 yield frame(
-                    5,
+                    4,
                     `Bounds check: distance ${distance.toFixed(2)} is inside the kill radius ${killRadius.toFixed(1)}.`,
                     { particle: particle + 1 },
                 );
@@ -228,7 +229,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (walkFrames < 3 && steps % 30 === 0) {
                 walkFrames += 1;
-                yield frame(3, `Random step ${steps}: walker at (${walker[0]}, ${walker[1]}).`, {
+                yield frame(2, `Random step ${steps}: walker at (${walker[0]}, ${walker[1]}).`, {
                     particle: particle + 1,
                     steps,
                 });
@@ -240,7 +241,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 occupied.add(key(frozen));
                 newest = frozen;
                 yield frame(
-                    4,
+                    5,
                     `Walker at (${frozen[0]}, ${frozen[1]}) touches the cluster and freezes.`,
                     { particle: particle + 1, steps },
                 );
@@ -248,24 +249,32 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
 
-        yield frame(6, `Particle ${particle + 1} attached; repeat until ${particleCount} particles are placed.`, {
-            particle: particle + 1,
-        });
+        yield frame(
+            3,
+            `Particle ${particle + 1} attached; repeat until ${particleCount} particles are placed.`,
+            {
+                particle: particle + 1,
+            },
+        );
     }
 
     walker = null;
     newest = null;
-    yield frame(7, `Cluster complete with ${cluster.length} particles and ${restarts} restart(s).`, {
-        bounds: cluster.reduce<[number, number, number, number]>(
-            (box, cell) => [
-                Math.min(box[0], cell[0]),
-                Math.max(box[1], cell[0]),
-                Math.min(box[2], cell[1]),
-                Math.max(box[3], cell[1]),
-            ],
-            [0, 0, 0, 0],
-        ),
-    });
+    yield frame(
+        6,
+        `Cluster complete with ${cluster.length} particles and ${restarts} restart(s).`,
+        {
+            bounds: cluster.reduce<[number, number, number, number]>(
+                (box, cell) => [
+                    Math.min(box[0], cell[0]),
+                    Math.max(box[1], cell[0]),
+                    Math.min(box[2], cell[1]),
+                    Math.max(box[3], cell[1]),
+                ],
+                [0, 0, 0, 0],
+            ),
+        },
+    );
 }
 
 /** The DLA module, registered with the engine. */
@@ -279,13 +288,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "seed the cluster with one particle at the center",
-        "choose a launch direction on the circle with the random generator",
-        "place a walker at that point and let it diffuse",
+        "choose a launch direction and place a walker there",
         "move the walker one lattice step in a random direction",
-        "if the walker touches the cluster, freeze it there",
+        "repeat for the requested number of particles: diffuse the walker",
         "restart the walker if it strays past the kill radius",
-        "repeat for the requested number of particles",
-        "the cluster is the set of frozen particles",
+        "if the walker touches the cluster, freeze it there",
+        "done: the cluster is the set of frozen particles",
     ],
     education: {
         intuition:

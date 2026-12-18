@@ -67,7 +67,9 @@ describe("Akima Spline", () => {
     it("places every sampled point on the independently computed curve", () => {
         const slopes = oracleSlopes(POINTS);
         const frames = collect({ points: POINTS });
-        const samples = frames.flatMap((frame) => frame.entities.filter((e) => e.id.startsWith("p-")));
+        const samples = frames.flatMap((frame) =>
+            frame.entities.filter((e) => e.id.startsWith("p-")),
+        );
         expect(samples.length).toBeGreaterThan(10);
         for (const sample of samples) {
             const x = Number(sample.metadata["x"]);
@@ -98,6 +100,18 @@ describe("Akima Spline", () => {
         for (const frame of frames) {
             for (const entity of frame.entities.filter((e) => e.id.startsWith("p-"))) {
                 expect(Number(entity.metadata["y"])).toBeCloseTo(Number(entity.metadata["x"]), 12);
+            }
+        }
+        const two: Pt[] = [
+            [0, 0],
+            [2, 4],
+        ];
+        for (const frame of collect({ points: two })) {
+            for (const entity of frame.entities.filter((e) => e.id.startsWith("p-"))) {
+                expect(Number(entity.metadata["y"])).toBeCloseTo(
+                    2 * Number(entity.metadata["x"]),
+                    12,
+                );
             }
         }
     });

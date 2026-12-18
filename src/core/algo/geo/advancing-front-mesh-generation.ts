@@ -77,7 +77,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         chosen: [number, number] | null,
     ): VisualFrame => {
         const entities: VisualEntity[] = points.map((p, i) => {
-            const state: EntityState = i < boundaryCount ? "highlight" : i === points.length - 1 ? "active" : "sorted";
+            const state: EntityState =
+                i < boundaryCount ? "highlight" : i === points.length - 1 ? "active" : "sorted";
             return {
                 id: `p-${i}`,
                 type: "node",
@@ -171,13 +172,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (firstValid) {
             yield frame("Take the shortest front edge.", 2, null, [a, b]);
-            yield frame("Place the candidate at distance h from both endpoints.", 3, candidate, [a, b]);
-            yield frame("Candidate must be inside and clear of existing points.", 4, candidate, [a, b]);
+            yield frame("Place the candidate at distance h from both endpoints.", 3, candidate, [
+                a,
+                b,
+            ]);
+            yield frame("Candidate must be inside and clear of existing points.", 4, candidate, [
+                a,
+                b,
+            ]);
         }
 
         const tooClose = points.some((p) => dist(p, candidate) < 0.75 * h);
         if (!insidePolygon(candidate, polygon) || tooClose) {
-            yield frame("Reject the edge: the candidate is outside or too close.", 7, candidate, [a, b]);
+            yield frame("Reject the edge: the candidate is outside or too close.", 7, candidate, [
+                a,
+                b,
+            ]);
             continue;
         }
 
@@ -188,20 +198,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meshEdges.add(edgeKey(b, c));
         meshEdges.add(edgeKey(c, a));
         front.push([a, c], [c, b]);
-        yield frame("Accept: add triangle abc and split the edge into ac and cb.", 5, candidate, [a, b]);
+        yield frame("Accept: add triangle abc and split the edge into ac and cb.", 5, candidate, [
+            a,
+            b,
+        ]);
         validCount += 1;
         firstValid = false;
 
         if (validCount === 2) {
             const before = front.length;
             front = front.filter(([u, v]) => {
+                if ((u === a && v === c) || (u === c && v === b)) return true;
                 const mid: Pt = [
                     ((points[u] as Pt)[0] + (points[v] as Pt)[0]) / 2,
                     ((points[u] as Pt)[1] + (points[v] as Pt)[1]) / 2,
                 ];
                 return dist(mid, candidate) > 0.9 * h;
             });
-            yield frame(`Remove ${before - front.length} front edge(s) swallowed by the new point.`, 6, candidate, null);
+            yield frame(
+                `Remove ${before - front.length} front edge(s) swallowed by the new point.`,
+                6,
+                candidate,
+                null,
+            );
         } else {
             yield frame("Front updated: the new edges continue the advance.", 6, candidate, null);
         }

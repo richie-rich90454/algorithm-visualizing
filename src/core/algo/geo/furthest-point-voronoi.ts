@@ -12,7 +12,12 @@
 import type { AlgorithmModule, EntityState, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 
 type Pt = [number, number];
-interface Bounds { xmin: number; xmax: number; ymin: number; ymax: number }
+interface Bounds {
+    xmin: number;
+    xmax: number;
+    ymin: number;
+    ymax: number;
+}
 
 function cross(o: Pt, a: Pt, b: Pt): number {
     return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -21,15 +26,33 @@ function cross(o: Pt, a: Pt, b: Pt): number {
 /** Monotone-chain hull as indices, counter-clockwise, dropping collinear points. */
 function hullIndices(points: Pt[]): number[] {
     if (points.length <= 1) return points.map((_, i) => i);
-    const order = points.map((_, i) => i).sort((a, b) => points[a]![0] - points[b]![0] || points[a]![1] - points[b]![1]);
+    const order = points
+        .map((_, i) => i)
+        .sort((a, b) => points[a]![0] - points[b]![0] || points[a]![1] - points[b]![1]);
     const lower: number[] = [];
     const upper: number[] = [];
     for (const i of order) {
-        while (lower.length >= 2 && cross(points[lower[lower.length - 2]!]!, points[lower[lower.length - 1]!]!, points[i]!) <= 0) lower.pop();
+        while (
+            lower.length >= 2 &&
+            cross(
+                points[lower[lower.length - 2]!]!,
+                points[lower[lower.length - 1]!]!,
+                points[i]!,
+            ) <= 0
+        )
+            lower.pop();
         lower.push(i);
     }
     for (const i of [...order].reverse()) {
-        while (upper.length >= 2 && cross(points[upper[upper.length - 2]!]!, points[upper[upper.length - 1]!]!, points[i]!) <= 0) upper.pop();
+        while (
+            upper.length >= 2 &&
+            cross(
+                points[upper[upper.length - 2]!]!,
+                points[upper[upper.length - 1]!]!,
+                points[i]!,
+            ) <= 0
+        )
+            upper.pop();
         upper.push(i);
     }
     return [...lower.slice(0, -1), ...upper.slice(0, -1)];
@@ -43,6 +66,7 @@ function bisectorSegment(a: Pt, b: Pt, bounds: Bounds): [Pt, Pt] | null {
     const dy = b[0] - a[0];
     let tlo = -Infinity;
     let thi = Infinity;
+    if (dx === 0 && dy === 0) return null;
     if (dx === 0) {
         if (mx < bounds.xmin || mx > bounds.xmax) return null;
     } else {
@@ -67,7 +91,10 @@ function bisectorSegment(a: Pt, b: Pt, bounds: Bounds): [Pt, Pt] | null {
 }
 
 function defaultBounds(points: Pt[]): Bounds {
-    let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    let xmin = Infinity,
+        xmax = -Infinity,
+        ymin = Infinity,
+        ymax = -Infinity;
     for (const [x, y] of points) {
         xmin = Math.min(xmin, x);
         xmax = Math.max(xmax, x);
@@ -82,7 +109,13 @@ function defaultBounds(points: Pt[]): Bounds {
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Pt[]; bounds?: Partial<Bounds> } | null) ?? {};
     const points: Pt[] = task.points ?? [
-        [0, 0], [4, 0], [5, 3], [2, 5], [-1, 3], [2, 2], [3, 1],
+        [0, 0],
+        [4, 0],
+        [5, 3],
+        [2, 5],
+        [-1, 3],
+        [2, 2],
+        [3, 1],
     ];
     const supplied = task.bounds ?? {};
     const base = defaultBounds(points);
@@ -104,13 +137,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let step = 0;
     const flatPoints: number[] = [];
     for (const [x, y] of points) flatPoints.push(x, y);
-    const emit = (shownSegments: number, description: string, codeLineNumber: number, final: boolean): VisualFrame => {
+    const emit = (
+        shownSegments: number,
+        description: string,
+        codeLineNumber: number,
+        final: boolean,
+    ): VisualFrame => {
         const entities: VisualEntity[] = points.map((p, i) => ({
             id: `p-${i}`,
             type: "node",
             label: String(i),
             value: p,
-            state: final ? (hull.includes(i) ? "sorted" : "visited") : hull.includes(i) ? "pivot" : "unvisited",
+            state: final
+                ? hull.includes(i)
+                    ? "sorted"
+                    : "visited"
+                : hull.includes(i)
+                  ? "pivot"
+                  : "unvisited",
             x: p[0],
             y: -p[1],
             width: 0,
@@ -132,10 +176,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let i = 0; i < shownSegments; i += 1) {
             const [a, b] = segments[i]!;
             entities.push(
-                { id: `bi-${i}-a`, type: "node", label: "", value: a, state: "active", x: a[0], y: -a[1], width: 0, height: 0, metadata: { bisector: i } },
-                { id: `bi-${i}-b`, type: "node", label: "", value: b, state: "active", x: b[0], y: -b[1], width: 0, height: 0, metadata: { bisector: i } },
+                {
+                    id: `bi-${i}-a`,
+                    type: "node",
+                    label: "",
+                    value: a,
+                    state: "active",
+                    x: a[0],
+                    y: -a[1],
+                    width: 0,
+                    height: 0,
+                    metadata: { bisector: i },
+                },
+                {
+                    id: `bi-${i}-b`,
+                    type: "node",
+                    label: "",
+                    value: b,
+                    state: "active",
+                    x: b[0],
+                    y: -b[1],
+                    width: 0,
+                    height: 0,
+                    metadata: { bisector: i },
+                },
             );
-            edges.push({ id: `bisector-${i}`, sourceId: `bi-${i}-a`, targetId: `bi-${i}-b`, label: "", state: "comparing", directed: false });
+            edges.push({
+                id: `bisector-${i}`,
+                sourceId: `bi-${i}-a`,
+                targetId: `bi-${i}-b`,
+                label: "",
+                state: "comparing",
+                directed: false,
+            });
             bisectors.push(a[0], a[1], b[0], b[1]);
         }
         return {
@@ -145,18 +218,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description,
             codeLineNumber,
             layout: "point",
-            meta: { hull, bisectors, points: flatPoints, bounds: [bounds.xmin, bounds.xmax, bounds.ymin, bounds.ymax] },
+            meta: {
+                hull,
+                bisectors,
+                points: flatPoints,
+                bounds: [bounds.xmin, bounds.xmax, bounds.ymin, bounds.ymax],
+            },
         };
     };
 
-    yield emit(0, `Farthest Voronoi: ${hull.length} hull vertices can own cells among ${points.length} sites.`, 0, false);
-    yield emit(0, `Farthest Voronoi: interior sites never win, so keep only the ${hull.length} hull vertices.`, 1, false);
+    yield emit(
+        0,
+        `Farthest Voronoi: ${hull.length} hull vertices can own cells among ${points.length} sites.`,
+        0,
+        false,
+    );
+    yield emit(
+        0,
+        `Farthest Voronoi: interior sites never win, so keep only the ${hull.length} hull vertices.`,
+        1,
+        false,
+    );
     for (let i = 0; i < segments.length; i += 1) {
-        yield emit(i + 1, `Farthest Voronoi: clip bisector ${i + 1} to the padded bounding box.`, 3, false);
-        yield emit(i + 1, `Farthest Voronoi: bisector ${i + 1} separates two neighboring hull cells.`, 2, false);
-        yield emit(i + 1, `Farthest Voronoi: draw clipped bisector ${i + 1} as a cell boundary.`, 4, false);
+        yield emit(
+            i + 1,
+            `Farthest Voronoi: clip bisector ${i + 1} to the padded bounding box.`,
+            3,
+            false,
+        );
+        yield emit(
+            i + 1,
+            `Farthest Voronoi: bisector ${i + 1} separates two neighboring hull cells.`,
+            2,
+            false,
+        );
+        yield emit(
+            i + 1,
+            `Farthest Voronoi: draw clipped bisector ${i + 1} as a cell boundary.`,
+            4,
+            false,
+        );
     }
-    yield emit(segments.length, `Farthest Voronoi: done, only hull vertices own unbounded cells.`, 5, true);
+    yield emit(
+        segments.length,
+        `Farthest Voronoi: done, only hull vertices own unbounded cells.`,
+        5,
+        true,
+    );
 }
 
 const module: AlgorithmModule = {
@@ -189,7 +297,15 @@ const module: AlgorithmModule = {
     category: "geometry",
     complexity: { time: "O(n log n)", space: "O(n)" },
     defaultInput: {
-        points: [[0, 0], [4, 0], [5, 3], [2, 5], [-1, 3], [2, 2], [3, 1]],
+        points: [
+            [0, 0],
+            [4, 0],
+            [5, 3],
+            [2, 5],
+            [-1, 3],
+            [2, 2],
+            [3, 1],
+        ],
     },
     visualType: "point",
     run,

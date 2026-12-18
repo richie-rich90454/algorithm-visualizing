@@ -157,7 +157,13 @@ function centerNode(center: Pt, state: EntityState): VisualEntity {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { polygon?: Pt[] } | null) ?? {};
-    const polygon = task.polygon ?? DEFAULT_POLYGON;
+    const raw = task.polygon ?? DEFAULT_POLYGON;
+    const signedArea = raw.reduce((sum, point, i) => {
+        const next = raw[(i + 1) % raw.length] ?? [0, 0];
+        return sum + point[0] * next[1] - next[0] * point[1];
+    }, 0);
+    // The offset math assumes counter-clockwise edges, so flip clockwise input.
+    const polygon = signedArea < 0 ? [...raw].reverse() : raw;
     let lo = 0;
     let hi = 0;
     for (const point of polygon) {
@@ -263,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: baseEntities(),
                 edges: baseEdges(),
                 description: `Infeasible: lower hi to ${hi.toFixed(4)}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 5,
                 layout: "point",
                 meta: { lo, hi },
             };
@@ -276,7 +282,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: [...baseEntities(), centerNode(bestCenter, "sorted")],
         edges: baseEdges(),
         description: `Largest inscribed radius ≈ ${bestRadius.toFixed(4)} at (${bestCenter[0].toFixed(3)}, ${bestCenter[1].toFixed(3)}).`,
-        codeLineNumber: 7,
+        codeLineNumber: 6,
         layout: "point",
         meta: { radius: bestRadius, center: [...bestCenter] },
     };
@@ -296,8 +302,7 @@ const module: AlgorithmModule = {
         "repeat for a fixed number of steps:",
         "  mid <- (lo + hi) / 2",
         "  Q <- P shrunk inward by mid (intersect all offset half-planes)",
-        "  if Q is nonempty: lo <- mid and remember a point of Q",
-        "  else: hi <- mid",
+        "  if Q is nonempty: lo <- mid and remember a point of Q, else hi <- mid",
         "done: lo is the largest inscribed radius and the point is its center",
     ],
     education: {

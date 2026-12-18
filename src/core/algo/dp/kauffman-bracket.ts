@@ -207,7 +207,13 @@ function polynomialPairs(poly: Map<number, number>): Array<[number, number]> {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { pd?: number[][]; writhe?: number } | null) ?? {};
-    const rawPd = Array.isArray(task.pd) ? task.pd : [[1, 4, 2, 5], [3, 6, 4, 1], [5, 2, 6, 3]];
+    const rawPd = Array.isArray(task.pd)
+        ? task.pd
+        : [
+              [1, 4, 2, 5],
+              [3, 6, 4, 1],
+              [5, 2, 6, 3],
+          ];
     const crossings: Crossing[] = rawPd.slice(0, 8).map((entry, index) => {
         const ends = Array.isArray(entry) ? entry : [];
         return [
@@ -278,9 +284,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
 
         const loopCount =
-            crossings.length === 0
-                ? 1
-                : dsu.components(labels.map((_, index) => index));
+            crossings.length === 0 ? 1 : dsu.components(labels.map((_, index) => index));
 
         yield {
             stepNumber: step,
@@ -301,7 +305,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const exponent = exponentBase + 4 * k - 2 * loopFactor;
             terms.push([exponent, coefficient]);
         }
-        const termText = terms.map(([exponent, coefficient]) => `${coefficient}*A^${exponent}`).join(" + ");
+        const termText = terms
+            .map(([exponent, coefficient]) => `${coefficient}*A^${exponent}`)
+            .join(" + ");
 
         yield {
             stepNumber: step,
@@ -327,7 +333,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: polynomialNodes(poly, "bracket"),
             edges: polynomialEdges(poly, "bracket"),
             description: `Accumulated bracket now has ${polynomialPairs(poly).length} nonzero term(s).`,
-            codeLineNumber: 5,
+            codeLineNumber: 1,
             layout: "graph",
             meta: { state: mask, bracket: polynomialPairs(poly) },
         };
@@ -346,7 +352,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: polynomialNodes(jones, "jones"),
         edges: polynomialEdges(jones, "jones"),
         description: `Normalize by the writhe ${writhe}: multiply by (-A^3)^(-${writhe}) = ${sign}*A^${shift}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "graph",
         meta: { writhe, shift, sign, jones: polynomialPairs(jones) },
     };
@@ -356,10 +362,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: polynomialNodes(jones, "jones"),
         edges: polynomialEdges(jones, "jones"),
-        description: `Done: the Jones polynomial is ${polynomialPairs(jones)
-            .map(([exponent, coefficient]) => `${coefficient}*A^${exponent}`)
-            .join(" + ") || "0"}, with A = t^(-1/4).`,
-        codeLineNumber: 7,
+        description: `Done: the Jones polynomial is ${
+            polynomialPairs(jones)
+                .map(([exponent, coefficient]) => `${coefficient}*A^${exponent}`)
+                .join(" + ") || "0"
+        }, with A = t^(-1/4).`,
+        codeLineNumber: 6,
         layout: "graph",
         meta: { bracket: polynomialPairs(poly), jones: polynomialPairs(jones) },
     };
@@ -382,11 +390,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up the crossing list and the arc labels",
-        "for every state, choose A or B at each crossing",
+        "for every state, choose A or B at each crossing and add its term to the bracket",
         "smooth each crossing: A pairs (b,c),(d,a); B pairs (a,b),(c,d)",
         "union the paired arcs and count the loops",
         "term <- A^(#A - #B) * (-A^2 - A^-2)^(loops - 1)",
-        "add the term to the bracket polynomial",
         "normalize: f <- (-A^3)^(-writhe) * bracket",
         "done: f is the Jones polynomial in A",
     ],

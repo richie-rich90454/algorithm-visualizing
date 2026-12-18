@@ -32,10 +32,7 @@ const DEFAULTS = {
     initialStock: 5,
 };
 
-function makeCells(
-    dp: number[][],
-    states: Map<string, EntityState> = new Map(),
-): VisualEntity[] {
+function makeCells(dp: number[][], states: Map<string, EntityState> = new Map()): VisualEntity[] {
     const cells: VisualEntity[] = [];
     for (let row = 0; row < dp.length; row += 1) {
         const line = dp[row];
@@ -62,14 +59,20 @@ function makeCells(
 
 function normalize(input: unknown): Required<Input> {
     const task = (input as Input | null) ?? {};
-    const carryingCapacity = Math.max(2, Math.min(12, Math.floor(task.carryingCapacity ?? DEFAULTS.carryingCapacity)));
+    const carryingCapacity = Math.max(
+        2,
+        Math.min(12, Math.floor(task.carryingCapacity ?? DEFAULTS.carryingCapacity)),
+    );
     return {
         carryingCapacity,
         growthRate: Math.max(0.05, Math.min(1, task.growthRate ?? DEFAULTS.growthRate)),
         price: Math.max(1, task.price ?? DEFAULTS.price),
         cost: Math.max(0, task.cost ?? DEFAULTS.cost),
         horizon: Math.max(1, Math.min(6, Math.floor(task.horizon ?? DEFAULTS.horizon))),
-        initialStock: Math.max(0, Math.min(carryingCapacity, Math.floor(task.initialStock ?? DEFAULTS.initialStock))),
+        initialStock: Math.max(
+            0,
+            Math.min(carryingCapacity, Math.floor(task.initialStock ?? DEFAULTS.initialStock)),
+        ),
     };
 }
 
@@ -84,13 +87,11 @@ function reward(x: number, harvest: number, price: number, cost: number): number
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const { carryingCapacity, growthRate, price, cost, horizon, initialStock } = normalize(input);
-    const values: number[][] = Array.from(
-        { length: horizon + 1 },
-        () => new Array<number>(carryingCapacity + 1).fill(0),
+    const values: number[][] = Array.from({ length: horizon + 1 }, () =>
+        new Array<number>(carryingCapacity + 1).fill(0),
     );
-    const best: number[][] = Array.from(
-        { length: horizon },
-        () => new Array<number>(carryingCapacity + 1).fill(0),
+    const best: number[][] = Array.from({ length: horizon }, () =>
+        new Array<number>(carryingCapacity + 1).fill(0),
     );
     let step = 0;
 
@@ -110,11 +111,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeCells(
             values,
             new Map<string, EntityState>(
-                Array.from({ length: carryingCapacity + 1 }, (_v, x) => [`${horizon},${x}`, "sorted"] as [string, EntityState]),
+                Array.from(
+                    { length: carryingCapacity + 1 },
+                    (_v, x) => [`${horizon},${x}`, "sorted"] as [string, EntityState],
+                ),
             ),
         ),
         edges: [],
-        description: "Terminal row: after the last season the remaining stock has no assigned value.",
+        description:
+            "Terminal row: after the last season the remaining stock has no assigned value.",
         codeLineNumber: 1,
         layout: "grid",
         meta: { horizon, carryingCapacity },
@@ -136,7 +141,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let x = 0; x <= carryingCapacity; x += 1) {
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${x}`, "comparing"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${x}`, "comparing"]]),
+                ),
                 edges: [],
                 description: `Stock ${x} at season ${t}: evaluate every harvest from 0 to ${x}.`,
                 codeLineNumber: 3,
@@ -150,10 +158,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let h = 0; h <= x; h += 1) {
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, new Map<string, EntityState>([[`${t},${x}`, "active"]])),
+                    entities: makeCells(
+                        values,
+                        new Map<string, EntityState>([[`${t},${x}`, "active"]]),
+                    ),
                     edges: [],
                     description: `Harvest ${h} of ${x} fish.`,
-                    codeLineNumber: 4,
+                    codeLineNumber: 3,
                     layout: "grid",
                     meta: { season: t, stock: x, harvest: h },
                 };
@@ -163,10 +174,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 if (h === 0) {
                     yield {
                         stepNumber: step,
-                        entities: makeCells(values, new Map<string, EntityState>([[`${t + 1},${next}`, "active"]])),
+                        entities: makeCells(
+                            values,
+                            new Map<string, EntityState>([[`${t + 1},${next}`, "active"]]),
+                        ),
                         edges: [],
                         description: `After harvesting, the stock moves to ${next}; growth is ${Math.round(growthRate * x * (1 - x / carryingCapacity) * 100) / 100}.`,
-                        codeLineNumber: 5,
+                        codeLineNumber: 4,
                         layout: "grid",
                         meta: { season: t, stock: x, harvest: h, next },
                     };
@@ -176,13 +190,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const candidate = reward(x, h, price, cost) + (values[t + 1]?.[next] ?? 0);
                 yield {
                     stepNumber: step,
-                    entities: makeCells(values, new Map<string, EntityState>([
-                        [`${t},${x}`, "active"],
-                        [`${t + 1},${next}`, "active"],
-                    ])),
+                    entities: makeCells(
+                        values,
+                        new Map<string, EntityState>([
+                            [`${t},${x}`, "active"],
+                            [`${t + 1},${next}`, "active"],
+                        ]),
+                    ),
                     edges: [],
                     description: `Harvest ${h}: profit ${Math.round(reward(x, h, price, cost) * 100) / 100} plus future ${Math.round((values[t + 1]?.[next] ?? 0) * 100) / 100} gives ${Math.round(candidate * 100) / 100}.`,
-                    codeLineNumber: 6,
+                    codeLineNumber: 4,
                     layout: "grid",
                     meta: { season: t, stock: x, harvest: h, next, candidate },
                 };
@@ -198,10 +215,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             best[t]![x] = bestHarvest;
             yield {
                 stepNumber: step,
-                entities: makeCells(values, new Map<string, EntityState>([[`${t},${x}`, "sorted"]])),
+                entities: makeCells(
+                    values,
+                    new Map<string, EntityState>([[`${t},${x}`, "sorted"]]),
+                ),
                 edges: [],
                 description: `V[${t}][${x}] = ${Math.round(bestValue * 100) / 100} by harvesting ${bestHarvest}.`,
-                codeLineNumber: 7,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: { season: t, stock: x, value: bestValue, harvest: bestHarvest },
             };
@@ -219,10 +239,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const answer = values[0]?.[initialStock] ?? 0;
     yield {
         stepNumber: step,
-        entities: makeCells(values, new Map<string, EntityState>([[`0,${initialStock}`, "sorted"]])),
+        entities: makeCells(
+            values,
+            new Map<string, EntityState>([[`0,${initialStock}`, "sorted"]]),
+        ),
         edges: [],
         description: `Optimal discounted profit ${Math.round(answer * 100) / 100} from an initial stock of ${initialStock}, harvesting ${path.join(", ")}.`,
-        codeLineNumber: 8,
+        codeLineNumber: 6,
         layout: "grid",
         meta: { answer, path, initialStock, finalStock: stock },
     };
@@ -247,9 +270,7 @@ const module: AlgorithmModule = {
         "set up V with a row per season plus a terminal row and a column per stock level",
         "terminal row: V[horizon][x] <- 0 because no seasons remain",
         "for season t from last to first",
-        "for stock x from 0 to carrying capacity",
-        "for harvest h from 0 to x",
-        "next <- clamp(x + growth(x) - h, 0, capacity)",
+        "for stock x, then for harvest h: next <- clamp(x + growth(x) - h, 0, capacity)",
         "candidate <- price*h - cost*h/(x+1) + V[t+1][next]",
         "V[t][x] <- best candidate, remembering the harvest",
         "report V[0][initialStock] and the optimal harvest path",

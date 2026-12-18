@@ -92,15 +92,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    const dp: number[][] = Array.from({ length: K + 1 }, () =>
-        new Array<number>(n + 1).fill(INF),
-    );
+    const dp: number[][] = Array.from({ length: K + 1 }, () => new Array<number>(n + 1).fill(INF));
     dp[0]![0] = 0;
 
     if (n === 0) {
-        yield frame(0, new Map([["0,0", "sorted"]]), "Empty array: the minimum partition cost is 0.", {
-            answer: 0,
-        });
+        yield frame(
+            0,
+            new Map([["0,0", "sorted"]]),
+            "Empty array: the minimum partition cost is 0.",
+            {
+                answer: 0,
+            },
+        );
         return;
     }
 
@@ -186,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             dp[g]![mid] = best;
             yield frame(
-                5,
+                4,
                 new Map([[`${g},${mid}`, "sorted"]]),
                 `dp[${g}][${mid}] = ${best}, achieved with the split at j = ${bestJ}.`,
                 { g, mid, best, bestJ },
@@ -194,7 +197,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             if (l <= mid - 1) {
                 yield frame(
-                    6,
+                    4,
                     new Map([[`${g},${mid}`, "sorted"]]),
                     `Recurse left on [${l}, ${mid - 1}] with optR = ${bestJ}.`,
                     { g, l, r: mid - 1, optL, optR: bestJ },
@@ -203,7 +206,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             if (mid + 1 <= r) {
                 yield frame(
-                    6,
+                    4,
                     new Map([[`${g},${mid}`, "sorted"]]),
                     `Recurse right on [${mid + 1}, ${r}] with optL = ${bestJ}.`,
                     { g, l: mid + 1, r, optL: bestJ, optR },
@@ -216,7 +219,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        7,
+        5,
         new Map([[`${K},${n}`, "sorted"]]),
         `Done: the minimum cost to split into ${K} group(s) is ${dp[K]?.[n]}.`,
         { answer: dp[K]?.[n] ?? 0 },
@@ -236,9 +239,7 @@ const module: AlgorithmModule = {
         "for g <- 1 to K: fill row g from the finished row g-1",
         "solve(l, r, optL, optR): mid <- floor((l + r) / 2)",
         "search j only in [max(optL, g-1), min(optR, mid-1)] by monotonicity",
-        "candidate <- dp[g-1][j] + (P[mid] - P[j])^2",
-        "keep the smallest candidate as dp[g][mid] and remember its split bestJ",
-        "recurse left with optR <- bestJ and right with optL <- bestJ",
+        "candidate <- dp[g-1][j] + (P[mid] - P[j])^2; keep the smallest as dp[g][mid], remember bestJ, then recurse left and right around it",
         "done: dp[K][n] is the minimum partition cost",
     ],
     education: {

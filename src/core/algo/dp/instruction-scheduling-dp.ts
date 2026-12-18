@@ -191,11 +191,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }));
     const n = jobs.length;
     const masks = 1 << n;
-    const precedences = (task.precedences ?? [
-        [0, 2],
-        [1, 2],
-        [2, 3],
-    ]).filter(([a, b]) => a !== b && a >= 0 && b >= 0 && a < n && b < n);
+    const precedences = (
+        task.precedences ?? [
+            [0, 2],
+            [1, 2],
+            [2, 3],
+        ]
+    ).filter(([a, b]) => a !== b && a >= 0 && b >= 0 && a < n && b < n);
 
     const predMask = new Array<number>(n).fill(0);
     for (const [a, b] of precedences) {
@@ -232,32 +234,57 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, jobs: n, ...meta },
     });
 
-    yield frame(0, `${n} job(s) with precedence constraints; dp[mask] is the best weighted completion cost.`, {}, {
-        answer: n === 0 ? 0 : -1,
-    });
+    yield frame(
+        0,
+        `${n} job(s) with precedence constraints; dp[mask] is the best weighted completion cost.`,
+        {},
+        {
+            answer: n === 0 ? 0 : -1,
+        },
+    );
 
-    yield frame(1, "Base: the empty schedule has cost 0 and elapsed time 0.", {
-        dp: new Map<number, EntityState>([[0, "highlight"]]),
-        time: new Map<number, EntityState>([[0, "highlight"]]),
-    }, { mask: 0, cost: 0 });
+    yield frame(
+        1,
+        "Base: the empty schedule has cost 0 and elapsed time 0.",
+        {
+            dp: new Map<number, EntityState>([[0, "highlight"]]),
+            time: new Map<number, EntityState>([[0, "highlight"]]),
+        },
+        { mask: 0, cost: 0 },
+    );
 
     for (let mask = 0; mask < masks; mask += 1) {
-        yield frame(2, `Mask ${mask.toString(2).padStart(n, "0")}: expand it in increasing mask order.`, {
-            mask: new Map<number, EntityState>([[mask, "comparing"]]),
-        }, { mask });
+        yield frame(
+            2,
+            `Mask ${mask.toString(2).padStart(n, "0")}: expand it in increasing mask order.`,
+            {
+                mask: new Map<number, EntityState>([[mask, "comparing"]]),
+            },
+            { mask },
+        );
 
         const cost = dp[mask] ?? Infinity;
         if (!Number.isFinite(cost)) {
             continue;
         }
 
-        yield frame(1, `dp[${mask}] = ${Math.round(cost)} after ${time[mask] ?? 0} time unit(s).`, {
-            dp: new Map<number, EntityState>([[mask, "active"]]),
-        }, { mask, cost, elapsed: time[mask] ?? 0 });
+        yield frame(
+            1,
+            `dp[${mask}] = ${Math.round(cost)} after ${time[mask] ?? 0} time unit(s).`,
+            {
+                dp: new Map<number, EntityState>([[mask, "active"]]),
+            },
+            { mask, cost, elapsed: time[mask] ?? 0 },
+        );
 
-        yield frame(3, `Elapsed time t(${mask}) = ${time[mask] ?? 0}; the next job finishes at t + p.`, {
-            time: new Map<number, EntityState>([[mask, "active"]]),
-        }, { mask, elapsed: time[mask] ?? 0 });
+        yield frame(
+            3,
+            `Elapsed time t(${mask}) = ${time[mask] ?? 0}; the next job finishes at t + p.`,
+            {
+                time: new Map<number, EntityState>([[mask, "active"]]),
+            },
+            { mask, elapsed: time[mask] ?? 0 },
+        );
 
         for (let v = 0; v < n; v += 1) {
             if ((mask & (1 << v)) !== 0) {
@@ -271,24 +298,39 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             if (!job) {
                 continue;
             }
-            yield frame(4, `Job ${v} is ready: all predecessors lie in ${mask.toString(2).padStart(n, "0")}.`, {
-                bit: new Map<string, EntityState>([[`${mask},${v}`, "active"]]),
-                mask: new Map<number, EntityState>([[target, "active"]]),
-            }, { mask, job: v, target });
+            yield frame(
+                4,
+                `Job ${v} is ready: all predecessors lie in ${mask.toString(2).padStart(n, "0")}.`,
+                {
+                    bit: new Map<string, EntityState>([[`${mask},${v}`, "active"]]),
+                    mask: new Map<number, EntityState>([[target, "active"]]),
+                },
+                { mask, job: v, target },
+            );
 
             const candidate = cost + job.w * ((time[mask] ?? 0) + job.p);
-            yield frame(5, `Candidate dp[${target}] = ${Math.round(cost)} + ${job.w} * ${(time[mask] ?? 0) + job.p} = ${Math.round(candidate)}.`, {
-                dp: new Map<number, EntityState>([[target, "comparing"]]),
-                bit: new Map<string, EntityState>([[`${mask},${v}`, "active"]]),
-            }, { mask, job: v, target, candidate });
+            yield frame(
+                5,
+                `Candidate dp[${target}] = ${Math.round(cost)} + ${job.w} * ${(time[mask] ?? 0) + job.p} = ${Math.round(candidate)}.`,
+                {
+                    dp: new Map<number, EntityState>([[target, "comparing"]]),
+                    bit: new Map<string, EntityState>([[`${mask},${v}`, "active"]]),
+                },
+                { mask, job: v, target, candidate },
+            );
 
             const previous = dp[target] ?? Infinity;
             if (candidate < previous) {
                 dp[target] = candidate;
                 parent[target] = v;
-                yield frame(6, `dp[${target}] improves from ${fmt(previous)} to ${Math.round(candidate)} via job ${v}.`, {
-                    dp: new Map<number, EntityState>([[target, "highlight"]]),
-                }, { mask, job: v, target, cost: candidate });
+                yield frame(
+                    5,
+                    `dp[${target}] improves from ${fmt(previous)} to ${Math.round(candidate)} via job ${v}.`,
+                    {
+                        dp: new Map<number, EntityState>([[target, "highlight"]]),
+                    },
+                    { mask, job: v, target, cost: candidate },
+                );
             }
         }
     }
@@ -309,7 +351,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        7,
+        6,
         Number.isFinite(answer)
             ? `Minimum weighted completion time ${Math.round(answer)} for order ${order.join(" -> ")}.`
             : "No feasible schedule: the precedence graph contains a cycle.",
@@ -344,8 +386,7 @@ const module: AlgorithmModule = {
         "process masks in increasing numeric order so every predecessor is final",
         "t(S) <- sum of processing times of jobs in S; the next job finishes at t(S) + p",
         "for each job v not in S whose predecessors all lie in S: it is ready",
-        "candidate <- dp[S] + w[v] * (t(S) + p[v]); dp[S | 1<<v] <- min(...)",
-        "keep the best predecessor for each target subset to recover the order",
+        "candidate <- dp[S] + w[v] * (t(S) + p[v]); dp[S | 1<<v] <- min(...); keep the best predecessor",
         "answer <- dp[all jobs], then backtrack the optimal schedule",
     ],
     education: {

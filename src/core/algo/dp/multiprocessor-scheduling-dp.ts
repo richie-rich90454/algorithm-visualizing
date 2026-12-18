@@ -94,7 +94,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const makespan = Math.max(...loads);
             if (step < budget) {
                 yield snapshot(
-                    1,
+                    3,
                     `All jobs placed: makespan = ${makespan}.`,
                     new Map(loads.map((_, machine) => [machine, "sorted" as EntityState])),
                     { makespan },
@@ -108,7 +108,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const cached = memo.get(key) ?? 0;
             if (step < budget) {
                 yield snapshot(
-                    2,
+                    1,
                     `Memo hit at job ${index} with loads [${loads.join(", ")}]: best makespan ${cached}.`,
                     new Map(),
                     { cached },
@@ -119,7 +119,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         if (step < budget) {
             yield snapshot(
-                1,
+                3,
                 `Assign job ${index} (length ${jobs[index]}) to one of ${machines} machines.`,
                 new Map(),
                 { job: index },
@@ -132,7 +132,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             loads[machine] = (loads[machine] ?? 0) + (jobs[index] ?? 0);
             if (step < budget) {
                 yield snapshot(
-                    3,
+                    2,
                     `Try job ${index} on machine ${machine}: load becomes ${loads[machine]}.`,
                     new Map([[machine, "comparing" as EntityState]]),
                     { machine, load: loads[machine] ?? 0 },
@@ -208,9 +208,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up job times p[0..n-1] and k identical machines with loads 0",
-        "solve(i, loads): if i equals n, return the maximum load",
         "key <- (i, loads); if the key is memoized, return its value",
         "for each machine m: add job i to loads[m] and recurse on i + 1",
+        "solve(i, loads): if i equals n, return the maximum load",
         "keep the machine whose continuation gives the smallest makespan",
         "store the best makespan for this key and undo the load change",
         "done: the makespan at the root is optimal; replay the recorded machines for an assignment",

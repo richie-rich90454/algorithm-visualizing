@@ -64,7 +64,9 @@ function contains(box: Box, point: number[]): boolean {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { boxes?: Box[]; query?: number[]; bins?: number; maxDepth?: number } | null) ?? {};
+    const task =
+        (input as { boxes?: Box[]; query?: number[]; bins?: number; maxDepth?: number } | null) ??
+        {};
     const boxes: Box[] = task.boxes ?? [
         [0, 0, 2, 2],
         [1, 1, 3, 3],
@@ -77,7 +79,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ];
     const query = task.query ?? [1.5, 1.5];
     const bins = typeof task.bins === "number" ? Math.max(2, Math.min(8, task.bins)) : 4;
-    const maxDepth = typeof task.maxDepth === "number" ? Math.max(1, Math.min(6, task.maxDepth)) : 4;
+    const maxDepth =
+        typeof task.maxDepth === "number" ? Math.max(1, Math.min(6, task.maxDepth)) : 4;
     const steps: Step[] = [];
     let nodeCount = 0;
 
@@ -107,11 +110,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     for (const id of ids) {
                         const b = boxes[id]!;
                         const c = centroid(b, axis);
-                        const bin = Math.max(0, Math.min(bins - 1, Math.floor(((c - lo) / span) * bins)));
+                        const bin = Math.max(
+                            0,
+                            Math.min(bins - 1, Math.floor(((c - lo) / span) * bins)),
+                        );
                         (bin < s ? left : right).push(id);
                     }
                     if (left.length === 0 || right.length === 0) continue;
-                    const cost = (perimeter(union(boxes, left)) * left.length + perimeter(union(boxes, right)) * right.length) / perim;
+                    const cost =
+                        (perimeter(union(boxes, left)) * left.length +
+                            perimeter(union(boxes, right)) * right.length) /
+                        perim;
                     if (cost < bestCost) {
                         bestCost = cost;
                         bestAxis = axis;
@@ -140,7 +149,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return { box, left: build(bestLeft, depth + 1), right: build(bestRight, depth + 1) };
     };
 
-    const root = build(boxes.map((_, i) => i), 0);
+    const root = build(
+        boxes.map((_, i) => i),
+        0,
+    );
 
     const queryBvh = (node: Node): number[] => {
         if (!contains(node.box, query)) return [];
@@ -161,7 +173,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
     };
     collectLeaves(root);
-    const match = JSON.stringify([...hits].sort((a, b) => a - b)) === JSON.stringify([...expected].sort((a, b) => a - b));
+    const match =
+        JSON.stringify([...hits].sort((a, b) => a - b)) ===
+        JSON.stringify([...expected].sort((a, b) => a - b));
 
     const entitiesFor = (focus: number[], hitsNow: number[]): VisualEntity[] =>
         boxes.map((box, i) => ({
@@ -169,7 +183,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             type: "cell" as const,
             label: `B${i} [${box.join(",")}]`,
             value: box,
-            state: hitsNow.includes(i) ? ("sorted" as const) : focus.includes(i) ? ("active" as const) : ("idle" as const),
+            state: hitsNow.includes(i)
+                ? ("sorted" as const)
+                : focus.includes(i)
+                  ? ("active" as const)
+                  : ("idle" as const),
             x: 0,
             y: 0,
             width: 0,
@@ -207,7 +225,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entitiesFor(s.ids, []),
                 edges: [],
                 description: `Node ${i + 1}: ${s.ids.length} primitive(s), leaf cost ${s.leafCost}; keeping as a leaf.`,
-                codeLineNumber: 3,
+                codeLineNumber: 4,
                 layout: "grid",
                 meta: { node: i + 1, ids: s.ids, leafCost: s.leafCost },
             };
@@ -228,7 +246,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entitiesFor(s.ids, []),
                 edges: [],
                 description: `Node ${i + 1}: best SAH cost ${s.bestCost.toFixed(3)}.`,
-                codeLineNumber: 4,
+                codeLineNumber: 5,
                 layout: "grid",
                 meta: { node: i + 1, ids: s.ids, bestCost: s.bestCost },
             };
@@ -238,7 +256,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entitiesFor(s.ids, []),
                 edges: [],
                 description: `Node ${i + 1}: keep the lowest-cost partition (leaf cost ${s.leafCost}).`,
-                codeLineNumber: 5,
+                codeLineNumber: 6,
                 layout: "grid",
                 meta: { node: i + 1, ids: s.ids, leafCost: s.leafCost },
             };
@@ -248,7 +266,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: entitiesFor(s.ids, []),
                 edges: [],
                 description: `Node ${i + 1}: split axis ${s.axis === 0 ? "x" : "y"} at bin ${s.split}, SAH cost ${s.bestCost.toFixed(3)} below leaf cost ${s.leafCost}.`,
-                codeLineNumber: 6,
+                codeLineNumber: 3,
                 layout: "grid",
                 meta: { node: i + 1, ids: s.ids, axis: s.axis, split: s.split },
             };
@@ -311,10 +329,10 @@ const module: AlgorithmModule = {
         "compute the union box and its perimeter for the current node",
         "if the node holds one primitive or reached the depth cap, make a leaf",
         "for each axis and each centroid bin boundary",
+        "recursively build the two children and store their union boxes",
         "partition primitives into a left and right set by centroid bin",
         "evaluate the surface-area heuristic cost of the partition",
         "keep the partition with the lowest cost, but never below the leaf cost",
-        "recursively build the two children and store their union boxes",
         "query by pruning children whose box misses the point",
         "done: report the primitives reported by the BVH query",
     ],

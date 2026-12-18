@@ -54,7 +54,16 @@ function hamming(a: number, b: number): number {
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { tokens?: string[]; compareTokens?: string[][] } | null) ?? {};
-    const tokens: string[] = task.tokens ?? ["cat", "dog", "pet", "animal", "fur", "paw", "tail", "kitten"];
+    const tokens: string[] = task.tokens ?? [
+        "cat",
+        "dog",
+        "pet",
+        "animal",
+        "fur",
+        "paw",
+        "tail",
+        "kitten",
+    ];
     const compareTokens: string[][] = task.compareTokens ?? [
         ["cat", "dog", "pet", "animal", "fur", "paw", "tail", "puppy"],
         ["rocket", "orbit", "planet", "engine", "gravity", "star", "thrust", "comet"],
@@ -62,13 +71,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const vector = new Array<number>(BITS).fill(0);
     let step = 0;
-    const emit = (message: string, codeLine: number, meta: Record<string, number | string | boolean | Array<number | string>>): VisualFrame => {
+    const emit = (
+        message: string,
+        codeLine: number,
+        meta: Record<string, number | string | boolean | Array<number | string>>,
+    ): VisualFrame => {
         const entities: VisualEntity[] = vector.map((sum, bit) => ({
             id: `bit-${bit}`,
             type: "bar" as const,
             label: `b${bit}:${sum > 0 ? "+" : ""}${sum}`,
             value: sum,
-            state: sum > 0 ? ("sorted" as const) : sum < 0 ? ("active" as const) : ("idle" as const),
+            state:
+                sum > 0 ? ("sorted" as const) : sum < 0 ? ("active" as const) : ("idle" as const),
             x: 0,
             y: 0,
             width: 0,
@@ -88,7 +102,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return frame;
     };
 
-    yield emit(`All ${BITS} simhash bit counters start at zero, ready for ${tokens.length} tokens.`, 0, { tokens: tokens.length, bits: BITS, vector: [...vector] });
+    yield emit(
+        `All ${BITS} simhash bit counters start at zero, ready for ${tokens.length} tokens.`,
+        0,
+        { tokens: tokens.length, bits: BITS, vector: [...vector] },
+    );
 
     for (let i = 0; i < tokens.length; i += 1) {
         const token = tokens[i] as string;
@@ -98,7 +116,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         yield emit(
             `Token "${token}" voted on all ${BITS} bits from its FNV-1a hash ${hash.toString(16)}.`,
-            3,
+            i === 0 ? 1 : 2,
             { tokens: tokens.length, processed: i + 1, token, vector: [...vector] },
         );
     }
@@ -106,15 +124,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const own = fingerprint(tokens);
     const bits = own.toString(2).padStart(BITS, "0");
     const distances = compareTokens.map((set) => hamming(own, fingerprint(set)));
-    yield emit(
-        `Fingerprint ${bits} is ready; similar token sets differ in only a few bits.`,
-        6,
-        { tokens: tokens.length, fp: own, bits, distances, compares: compareTokens.length },
-    );
+    yield emit(`Fingerprint ${bits} is ready; similar token sets differ in only a few bits.`, 3, {
+        tokens: tokens.length,
+        fp: own,
+        bits,
+        distances,
+        compares: compareTokens.length,
+    });
 
     yield emit(
         `Done: Hamming distances to the comparison sets are ${distances.join(", ") || "none"}.`,
-        7,
+        4,
         { tokens: tokens.length, fp: own, bits, distances, compares: compareTokens.length },
     );
 }
@@ -161,11 +181,8 @@ const module: AlgorithmModule = {
         "initialize b bit counters to zero",
         "for each token compute its FNV-1a hash",
         "for each bit add one when the hash bit is set else subtract one",
-        "after all tokens set a fingerprint bit when its counter is positive",
-        "pack the chosen bits into the fingerprint integer",
-        "for each comparison set compute its fingerprint the same way",
-        "count differing bits with a Hamming distance",
-        "done: report the fingerprint and all distances",
+        "after all tokens set a bit when its counter is positive and pack the fingerprint",
+        "for each comparison set compute its fingerprint, count Hamming distance, and report",
     ],
 };
 

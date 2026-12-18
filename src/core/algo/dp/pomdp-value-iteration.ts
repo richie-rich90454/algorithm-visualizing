@@ -76,13 +76,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const key = (belief: number[], h: number): string =>
         `${h}|${(belief[0] ?? 0).toFixed(12)}|${(belief[1] ?? 0).toFixed(12)}`;
 
-    const observe = (belief: number[], action: number, observation: number): { po: number; next: number[] } => {
+    const observe = (
+        belief: number[],
+        action: number,
+        observation: number,
+    ): { po: number; next: number[] } => {
         const joint = [0, 0];
         for (let s = 0; s < STATES.length; s += 1) {
             for (let next = 0; next < STATES.length; next += 1) {
                 joint[next] =
-                    (joint[next] ?? 0) +
-                    (belief[s] ?? 0) * (TRANSITION[s]?.[action]?.[next] ?? 0);
+                    (joint[next] ?? 0) + (belief[s] ?? 0) * (TRANSITION[s]?.[action]?.[next] ?? 0);
             }
         }
         const weighted = joint.map((mass, next) => mass * (OBSERVATION[next]?.[observation] ?? 0));
@@ -186,7 +189,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield snap("Tiger POMDP: two hidden states, three actions, two noisy observations.", 0, null);
     step += 1;
-    yield snap("At horizon zero no reward is left, so every belief has value zero.", 1, [0, gridPoints - 1]);
+    yield snap("At horizon zero no reward is left, so every belief has value zero.", 1, [
+        0,
+        gridPoints - 1,
+    ]);
     step += 1;
 
     for (let h = 1; h <= horizon; h += 1) {
@@ -197,11 +203,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             shownBelief = i;
             const belief = beliefs[i] as number[];
             const solution = table[h]?.[i] as Solution;
-            yield snap(
-                `Belief ${belief[0]?.toFixed(2)} on tiger-left at horizon ${h}.`,
-                3,
-                [h, i],
-            );
+            yield snap(`Belief ${belief[0]?.toFixed(2)} on tiger-left at horizon ${h}.`, 3, [h, i]);
             step += 1;
             const immediate = ACTIONS.map((_, action) =>
                 belief.reduce((sum, mass, s) => sum + mass * (REWARD[s]?.[action] ?? 0), 0),
@@ -222,19 +224,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             yield snap(
                 `Observation probabilities ${branchProbabilities.map((p) => p.toFixed(3)).join(", ")} weight the continuation values ${branchValues.map((v) => v.toFixed(2)).join(", ")}.`,
-                5,
+                6,
                 [h, i],
                 { branchProbabilities, branchValues },
             );
             step += 1;
             yield snap(
                 `Best action ${ACTIONS[solution.action]} gives value ${solution.value.toFixed(3)}.`,
-                6,
+                7,
                 [h, i],
                 { value: solution.value, actionIndex: solution.action },
             );
             step += 1;
-            yield snap(`Store ${solution.value.toFixed(3)} in the table at horizon ${h}.`, 7, [h, i]);
+            yield snap(`Store ${solution.value.toFixed(3)} in the table at horizon ${h}.`, 5, [
+                h,
+                i,
+            ]);
             step += 1;
         }
     }
@@ -261,9 +266,9 @@ const module: AlgorithmModule = {
         "for each horizon from one to H",
         "for each belief on a grid over the simplex",
         "for each action, compute the immediate expected reward",
+        "store the value and best action for this belief and horizon",
         "for each observation, update the belief and weight it by its probability",
         "add the discounted continuation value and keep the best action",
-        "store the value and best action for this belief and horizon",
         "done: report the value and action at the initial belief",
     ],
     education: {

@@ -54,9 +54,16 @@ function normalize(input: unknown): Constraint[] {
             (c) =>
                 typeof c.left === "string" &&
                 typeof c.right === "string" &&
-                (c.kind === "addr" || c.kind === "assign" || c.kind === "load" || c.kind === "store"),
+                (c.kind === "addr" ||
+                    c.kind === "assign" ||
+                    c.kind === "load" ||
+                    c.kind === "store"),
         )
-        .map((c) => ({ kind: c.kind as ConstraintKind, left: c.left as string, right: c.right as string }));
+        .map((c) => ({
+            kind: c.kind as ConstraintKind,
+            left: c.left as string,
+            right: c.right as string,
+        }));
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
@@ -110,7 +117,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         active = current;
         const entities: VisualEntity[] = names.map((name, index) => {
             const set = pts.get(name) ?? new Set<string>();
-            const state: EntityState = active.includes(name) ? "comparing" : set.size > 0 ? "visited" : "idle";
+            const state: EntityState = active.includes(name)
+                ? "comparing"
+                : set.size > 0
+                  ? "visited"
+                  : "idle";
             return {
                 id: `var-${name}`,
                 type: "cell" as const,
@@ -144,7 +155,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield frame("Give every variable an empty points-to set.", 0, []);
 
     for (const c of constraints) {
-        yield frame(`Process constraint ${c.left} ${c.kind} ${c.right}.`, 6, [c.left, c.right]);
+        const ruleLine =
+            c.kind === "addr" ? 1 : c.kind === "assign" ? 2 : c.kind === "load" ? 3 : 4;
+        yield frame(`Process constraint ${c.left} ${c.kind} ${c.right}.`, ruleLine, [
+            c.left,
+            c.right,
+        ]);
         if (c.kind === "addr") {
             addToPts(c.left, c.right);
             yield frame(`Add ${c.right} to the points-to set of ${c.left}.`, 1, [c.left, c.right]);
@@ -156,13 +172,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             users.push(c.left);
             loadUsers.set(c.right, users);
             for (const target of pts.get(c.right) ?? []) addEdge(target, c.left);
-            yield frame(`For each target of ${c.right}, add an edge into ${c.left}.`, 3, [c.left, c.right]);
+            yield frame(`For each target of ${c.right}, add an edge into ${c.left}.`, 3, [
+                c.left,
+                c.right,
+            ]);
         } else {
             const rights = storeRight.get(c.left) ?? [];
             rights.push(c.right);
             storeRight.set(c.left, rights);
             for (const target of pts.get(c.left) ?? []) addEdge(c.right, target);
-            yield frame(`For each target of ${c.left}, add an edge from ${c.right}.`, 4, [c.left, c.right]);
+            yield frame(`For each target of ${c.left}, add an edge from ${c.right}.`, 4, [
+                c.left,
+                c.right,
+            ]);
         }
     }
 
@@ -181,15 +203,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [source, target],
         );
         if (enqueued > 0) {
-            yield frame(`${enqueued} dependent edge(s) re-enqueued after a set grew.`, 7, [target], {
-                reenqueued: enqueued,
-            });
+            yield frame(
+                `${enqueued} dependent edge(s) re-enqueued after a set grew.`,
+                6,
+                [target],
+                {
+                    reenqueued: enqueued,
+                },
+            );
             enqueued = 0;
         }
     }
 
-    yield frame("The worklist is empty; every subset edge has been propagated.", 8, []);
-    yield frame("Done: report each variable's possible targets.", 9, [], {
+    yield frame("The worklist is empty; every subset edge has been propagated.", 7, []);
+    yield frame("Done: report each variable's possible targets.", 8, [], {
         final: snapshot(),
     });
 }
@@ -214,8 +241,8 @@ const module: AlgorithmModule = {
             "Pointer-aware program slicing and verification",
         ],
         references: [
-            "L. Andersen, \"Program Analysis and Specialization for the C Programming Language\", PhD thesis 1994",
-            "M. Fahndrich, J. Foster, Z. Su, A. Aiken, \"Partial Online Cycle Elimination in Inclusion Constraint Graphs\", PLDI 1998",
+            'L. Andersen, "Program Analysis and Specialization for the C Programming Language", PhD thesis 1994',
+            'M. Fahndrich, J. Foster, Z. Su, A. Aiken, "Partial Online Cycle Elimination in Inclusion Constraint Graphs", PLDI 1998',
         ],
         workedExample:
             "From r = &z, p = &x, q = &y, and q = p, the subset edge p -> q gives q the set {x, y} while p keeps {x}. The load r = *p adds x -> r, and the store *q = r adds r -> x and r -> y, so x and y each receive z. Unlike a unification analysis, x and y never collapse into one variable.",
@@ -234,7 +261,6 @@ const module: AlgorithmModule = {
         "for a = *b, add an edge from each target of b to a",
         "for *a = b, add an edge from b to each target of a",
         "propagate: copy the source set into the target set",
-        "process every constraint in program order",
         "when a set grows, re-enqueue the edges that depend on it",
         "repeat until the worklist is empty",
         "done: report each variable's possible targets",

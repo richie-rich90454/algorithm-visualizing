@@ -32,11 +32,7 @@
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
 /** Default bay, bottom to top. */
-const DEFAULT_STACKS = [
-    [3, 1, 2],
-    [4],
-    [5],
-];
+const DEFAULT_STACKS = [[3, 1, 2], [4], [5]];
 /** Default retrieval order. */
 const DEFAULT_TARGETS = [1, 2, 3, 4, 5];
 /** Maximum containers per stack. */
@@ -147,12 +143,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         step += 1;
     };
 
-    yield* emit(0, `Bay with ${start.stacks.reduce((sum, s) => sum + s.length, 0)} containers and ${targets.length} targets.`, start, new Map(), {
-        capacity: CAPACITY,
-    });
-    yield* emit(1, "The start state has distance 0; every other state is unvisited.", start, new Map(), {
-        distance: 0,
-    });
+    yield* emit(
+        0,
+        `Bay with ${start.stacks.reduce((sum, s) => sum + s.length, 0)} containers and ${targets.length} targets.`,
+        start,
+        new Map(),
+        {
+            capacity: CAPACITY,
+        },
+    );
+    yield* emit(
+        1,
+        "The start state has distance 0; every other state is unvisited.",
+        start,
+        new Map(),
+        {
+            distance: 0,
+        },
+    );
 
     const distance = new Map<string, number>();
     const settled = new Set<string>();
@@ -172,30 +180,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         });
 
         if (settled.has(key)) {
-            yield* emit(9, "This state was already settled; skip it.", current, new Map(), {
+            yield* emit(4, "This state was already settled; skip it.", current, new Map(), {
                 distance: currentDistance,
             });
             continue;
         }
-        yield* emit(9, "This state is not settled yet; expand it.", current, new Map(), {
+        yield* emit(4, "This state is not settled yet; expand it.", current, new Map(), {
             distance: currentDistance,
         });
         settled.add(key);
 
         if (current.next === targets.length) {
             answer = currentDistance;
-            yield* emit(3, `Every target is retrieved: ${currentDistance} relocations.`, current, new Map(), {
-                distance: currentDistance,
-            });
+            yield* emit(
+                7,
+                `Every target is retrieved: ${currentDistance} relocations.`,
+                current,
+                new Map(),
+                {
+                    distance: currentDistance,
+                },
+            );
             break;
         }
 
         const wanted = targets[current.next] ?? -1;
         const source = current.stacks.findIndex((stack) => stack.includes(wanted));
-        yield* emit(4, `Next target is C${wanted}; it sits in stack ${source + 1}.`, current, new Map([[`container-${wanted}`, "comparing"]]), {
-            target: wanted,
-            stack: source,
-        });
+        yield* emit(
+            6,
+            `Next target is C${wanted}; it sits in stack ${source + 1}.`,
+            current,
+            new Map([[`container-${wanted}`, "comparing"]]),
+            {
+                target: wanted,
+                stack: source,
+            },
+        );
 
         const stack = current.stacks[source] ?? [];
         if (stack[stack.length - 1] === wanted) {
@@ -203,24 +223,42 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             nextStacks[source]?.pop();
             const nextState: BayState = { stacks: nextStacks, next: current.next + 1 };
             const nextKey = stateKey(nextState);
-            yield* emit(5, `C${wanted} is on top: retrieve it at no cost.`, nextState, new Map([[`container-${wanted}`, "sorted"]]), {
-                cost: 0,
-            });
+            yield* emit(
+                3,
+                `C${wanted} is on top: retrieve it at no cost.`,
+                nextState,
+                new Map([[`container-${wanted}`, "sorted"]]),
+                {
+                    cost: 0,
+                },
+            );
             if (!distance.has(nextKey) || currentDistance < (distance.get(nextKey) ?? Infinity)) {
                 distance.set(nextKey, currentDistance);
                 queue.unshift(nextState);
-                yield* emit(8, `Relax the retrieved state to distance ${currentDistance}.`, nextState, new Map(), {
-                    distance: currentDistance,
-                });
+                yield* emit(
+                    5,
+                    `Relax the retrieved state to distance ${currentDistance}.`,
+                    nextState,
+                    new Map(),
+                    {
+                        distance: currentDistance,
+                    },
+                );
             }
             continue;
         }
 
         const blocker = stack[stack.length - 1] ?? -1;
-        yield* emit(6, `C${wanted} is buried under C${blocker}.`, current, new Map([[`container-${blocker}`, "active"]]), {
-            blocker,
-            target: wanted,
-        });
+        yield* emit(
+            9,
+            `C${wanted} is buried under C${blocker}.`,
+            current,
+            new Map([[`container-${blocker}`, "active"]]),
+            {
+                blocker,
+                target: wanted,
+            },
+        );
 
         for (let destination = 0; destination < current.stacks.length; destination += 1) {
             if (destination === source) {
@@ -236,14 +274,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const nextState: BayState = { stacks: nextStacks, next: current.next };
             const nextKey = stateKey(nextState);
             const candidate = currentDistance + 1;
-            yield* emit(7, `Try C${blocker} on stack ${destination + 1}.`, nextState, new Map([[`container-${blocker}`, "swapped"]]), {
-                destination,
-                cost: candidate,
-            });
+            yield* emit(
+                8,
+                `Try C${blocker} on stack ${destination + 1}.`,
+                nextState,
+                new Map([[`container-${blocker}`, "swapped"]]),
+                {
+                    destination,
+                    cost: candidate,
+                },
+            );
             if (candidate < (distance.get(nextKey) ?? Infinity)) {
                 distance.set(nextKey, candidate);
                 queue.push(nextState);
-                yield* emit(8, `Relax this state to distance ${candidate}.`, nextState, new Map(), {
+                yield* emit(5, `Relax this state to distance ${candidate}.`, nextState, new Map(), {
                     distance: candidate,
                 });
             }
@@ -291,13 +335,13 @@ const module: AlgorithmModule = {
         "set up the bay, target order, and a distance table",
         "the start state has distance zero",
         "pop the state with the smallest distance",
-        "if every target is retrieved, return its distance",
-        "find the next target in the bay",
         "if it is on top, retrieve it at no extra cost",
-        "otherwise take the blocking container on top",
-        "try moving it onto every other stack with room",
-        "relax a neighbor when the new distance is smaller",
         "skip a state that was already settled",
+        "relax a neighbor when the new distance is smaller",
+        "find the next target in the bay",
+        "if every target is retrieved, return its distance",
+        "try moving it onto every other stack with room",
+        "otherwise take the blocking container on top",
         "return the minimum relocations",
     ],
 };

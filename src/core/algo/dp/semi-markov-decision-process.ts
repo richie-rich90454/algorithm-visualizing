@@ -74,37 +74,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const tolerance = typeof task.tolerance === "number" ? task.tolerance : 1e-6;
     const maxIterations = typeof task.maxIterations === "number" ? task.maxIterations : 40;
 
-    const rewards: number[][] = Array.isArray(task.rewards) && task.rewards.length > 0
-        ? task.rewards
-        : [
-            [1, 0],
-            [0, 2],
-            [1, 1],
-        ];
+    const rewards: number[][] =
+        Array.isArray(task.rewards) && task.rewards.length > 0
+            ? task.rewards
+            : [
+                  [1, 0],
+                  [0, 2],
+                  [1, 1],
+              ];
     const nStates = rewards.length;
-    const durations: number[][] = Array.isArray(task.durations) && task.durations.length === nStates
-        ? task.durations
-        : [
-            [1, 2],
-            [1, 1],
-            [2, 1],
-        ];
-    const transitions: number[][][] = Array.isArray(task.transitions) && task.transitions.length === nStates
-        ? task.transitions
-        : [
-            [
-                [0.7, 0.3, 0],
-                [0.2, 0, 0.8],
-            ],
-            [
-                [0, 0.6, 0.4],
-                [0.5, 0.5, 0],
-            ],
-            [
-                [0.3, 0.7, 0],
-                [0, 0, 1],
-            ],
-        ];
+    const durations: number[][] =
+        Array.isArray(task.durations) && task.durations.length === nStates
+            ? task.durations
+            : [
+                  [1, 2],
+                  [1, 1],
+                  [2, 1],
+              ];
+    const transitions: number[][][] =
+        Array.isArray(task.transitions) && task.transitions.length === nStates
+            ? task.transitions
+            : [
+                  [
+                      [0.7, 0.3, 0],
+                      [0.2, 0, 0.8],
+                  ],
+                  [
+                      [0, 0.6, 0.4],
+                      [0.5, 0.5, 0],
+                  ],
+                  [
+                      [0.3, 0.7, 0],
+                      [0, 0, 1],
+                  ],
+              ];
     const nActions = Math.max(1, rewards[0]?.length ?? 1);
 
     let values = new Array<number>(nStates).fill(0);
@@ -131,7 +134,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, bestAction),
             edges: [],
             description: `Iteration ${iteration}: back up every state with the semi-Markov Bellman operator.`,
-            codeLineNumber: 1,
+            codeLineNumber: 3,
             layout: "grid",
             meta: { iteration, delta: Number.isFinite(delta) ? delta : -1 },
         };
@@ -165,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     entities: makeCells(values, bestAction, new Map([[s, "comparing"]])),
                     edges: [],
                     description: `State ${s}, action ${a}: gamma^${duration} * expected next value = ${continuation.toFixed(4)}.`,
-                    codeLineNumber: 3,
+                    codeLineNumber: 1,
                     layout: "grid",
                     meta: { state: s, action: a, continuation, expected },
                 };
@@ -221,7 +224,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(values, bestAction, new Map(values.map((_, index) => [index, "sorted" as EntityState]))),
+        entities: makeCells(
+            values,
+            bestAction,
+            new Map(values.map((_, index) => [index, "sorted" as EntityState])),
+        ),
         edges: [],
         description: `Converged after ${iteration} iterations: V = [${values.map((v) => v.toFixed(4)).join(", ")}] with actions [${bestAction.join(", ")}].`,
         codeLineNumber: 7,
@@ -270,9 +277,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize V(s) <- 0 for every state",
-        "repeat the semi-Markov backup until values settle",
-        "for each state s and action a: read reward and expected duration",
         "compute continuation <- gamma^duration times expected next value",
+        "for each state s and action a: read reward and expected duration",
+        "repeat the semi-Markov backup until values settle",
         "candidate <- reward + continuation for this action",
         "keep the best candidate and its action for state s",
         "set Vnew(s) <- best and measure the change from V",

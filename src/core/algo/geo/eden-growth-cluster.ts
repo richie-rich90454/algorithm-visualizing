@@ -42,7 +42,9 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run: function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const task = (input as { steps?: number; seed?: number } | null) ?? {};
-        const steps = Number.isFinite(task.steps) ? Math.max(0, Math.min(220, Math.floor(Number(task.steps)))) : 60;
+        const steps = Number.isFinite(task.steps)
+            ? Math.max(0, Math.min(220, Math.floor(Number(task.steps))))
+            : 60;
         const seed = Number.isFinite(task.seed) ? Math.floor(Number(task.seed)) : 12345;
         const random = mulberry32(seed);
 
@@ -99,7 +101,13 @@ const module: AlgorithmModule = {
                     y: 0,
                     width: 0,
                     height: 0,
-                    metadata: { row: r - minR, col: c - minC, cellRow: r, cellCol: c, boundary: true },
+                    metadata: {
+                        row: r - minR,
+                        col: c - minC,
+                        cellRow: r,
+                        cellCol: c,
+                        boundary: true,
+                    },
                 });
             }
             return {
@@ -124,15 +132,23 @@ const module: AlgorithmModule = {
         for (let s = 0; s < steps; s += 1) {
             const keys = [...boundary.keys()];
             if (keys.length === 0) break;
-            yield frame(null, `Iteration ${s + 1}: continue until the requested size is reached.`, 1);
+            yield frame(
+                null,
+                `Iteration ${s + 1}: continue until the requested size is reached.`,
+                1,
+            );
             const pick = keys[Math.floor(random() * keys.length)]!;
             const chosen = boundary.get(pick)!;
-            yield frame(null, `Step ${s + 1}: choose a boundary cell with the seeded generator.`, 2);
+            yield frame(
+                null,
+                `Step ${s + 1}: choose a boundary cell with the seeded generator.`,
+                2,
+            );
 
             cluster.add(pick);
             boundary.delete(pick);
             yield frame(chosen, `Attach (${chosen[0]}, ${chosen[1]}) to the cluster.`, 3);
-            yield frame(chosen, `Remove (${chosen[0]}, ${chosen[1]}) from the boundary.`, 4);
+            yield frame(chosen, `Remove (${chosen[0]}, ${chosen[1]}) from the boundary.`, 3);
 
             let added = 0;
             for (const [dr, dc] of NEIGHBORS) {
@@ -140,16 +156,19 @@ const module: AlgorithmModule = {
                 addBoundary([chosen[0] + dr, chosen[1] + dc]);
                 if (boundary.size > before) added += 1;
             }
-            yield frame(chosen, `Insert ${added} empty neighbor(s); the cluster now has ${cluster.size} cells.`, 5);
+            yield frame(
+                chosen,
+                `Insert ${added} empty neighbor(s); the cluster now has ${cluster.size} cells.`,
+                4,
+            );
         }
-        yield frame(null, `Done: ${cluster.size} connected cells grown one at a time.`, 6);
+        yield frame(null, `Done: ${cluster.size} connected cells grown one at a time.`, 5);
     },
     pseudocode: [
         "start with one seed cell and put its empty neighbors in the boundary",
         "repeat until the cluster has the requested size",
         "choose a boundary cell with the seeded random generator",
-        "add the chosen cell to the cluster",
-        "take it out of the boundary",
+        "add the chosen cell to the cluster and take it out of the boundary",
         "insert its empty neighbors that are not already in the boundary",
         "done: the cluster is connected and holds one more cell per step",
     ],

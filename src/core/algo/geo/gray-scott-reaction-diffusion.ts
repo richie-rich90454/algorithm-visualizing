@@ -107,7 +107,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const hasV0 = Number.isFinite(task.v0);
 
     let u: Field = Array.from({ length: size }, () => new Array<number>(size).fill(1));
-    let v: Field = Array.from({ length: size }, () => new Array<number>(size).fill(hasV0 ? Number(task.v0) : 0));
+    let v: Field = Array.from({ length: size }, () =>
+        new Array<number>(size).fill(hasV0 ? Number(task.v0) : 0),
+    );
     if (!hasV0) {
         const mid = Math.floor(size / 2);
         for (let r = mid - 2; r <= mid + 2; r += 1) {
@@ -131,7 +133,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         return up + down + left + right - 4 * center;
     };
 
-    const totalsOf = (fieldU: Field, fieldV: Field): { totalU: number; totalV: number; maxV: number } => {
+    const totalsOf = (
+        fieldU: Field,
+        fieldV: Field,
+    ): { totalU: number; totalV: number; maxV: number } => {
         let totalU = 0;
         let totalV = 0;
         let maxV = 0;
@@ -222,7 +227,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (let c = 0; c < size; c += 1) {
                 const uu = u[r]?.[c] ?? 0;
                 const vv = v[r]?.[c] ?? 0;
-                const reaction = (nextU[r]?.[c] ?? 0);
+                const reaction = nextU[r]?.[c] ?? 0;
                 const du = Du * (lapU[r]?.[c] ?? 0) - reaction + F * (1 - uu);
                 const dv = Dv * (lapV[r]?.[c] ?? 0) + reaction - (F + K) * vv;
                 if (nextU[r]) nextU[r]![c] = Math.max(0, Math.min(1, uu + dt * du));
@@ -230,17 +235,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
         }
         if (t === 0) {
-            yield frame(4, "Feed fresh u and drain v, then clamp to [0, 1].", { ...totalsOf(nextU, nextV) }, { u: nextU, v: nextV });
+            yield frame(
+                4,
+                "Feed fresh u and drain v, then clamp to [0, 1].",
+                { ...totalsOf(nextU, nextV) },
+                { u: nextU, v: nextV },
+            );
             step += 1;
         }
 
         u = nextU;
         v = nextV;
-        yield frame(5, `Advance to time ${t + 1}.`, { step: t + 1, ...totals() });
+        yield frame(4, `Advance to time ${t + 1}.`, { step: t + 1, ...totals() });
         step += 1;
     }
 
-    yield frame(6, "Done: the reaction-diffusion pattern has evolved.", { step: steps, ...totals() });
+    yield frame(5, "Done: the reaction-diffusion pattern has evolved.", {
+        step: steps,
+        ...totals(),
+    });
 }
 
 /** The Gray-Scott module, registered with the engine. */
@@ -282,8 +295,7 @@ const module: AlgorithmModule = {
         "for each time step",
         "diffuse u and v with the discrete Laplacian",
         "apply the reaction u·v²",
-        "feed fresh u and drain v",
-        "swap buffers and advance time",
+        "feed fresh u and drain v, then swap buffers and advance time",
         "done: the pattern has formed",
     ],
 };

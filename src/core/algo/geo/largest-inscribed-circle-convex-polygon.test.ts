@@ -94,11 +94,28 @@ describe("LargestInscribedCircleConvexPolygon", () => {
     });
 
     it("finds the exact inradius of a square", () => {
-        const frame = lastFrame({ polygon: [[0, 0], [4, 0], [4, 4], [0, 4]] });
+        const frame = lastFrame({
+            polygon: [
+                [0, 0],
+                [4, 0],
+                [4, 4],
+                [0, 4],
+            ],
+        });
         expect(frame.meta.radius as number).toBeCloseTo(2, 3);
         const center = frame.meta.center as number[];
         expect(center[0]).toBeCloseTo(2, 3);
         expect(center[1]).toBeCloseTo(2, 3);
+
+        const clockwise = lastFrame({
+            polygon: [
+                [0, 0],
+                [0, 4],
+                [4, 4],
+                [4, 0],
+            ],
+        });
+        expect(clockwise.meta.radius as number).toBeCloseTo(2, 3);
     });
 
     it("emits well-formed frames", () => {

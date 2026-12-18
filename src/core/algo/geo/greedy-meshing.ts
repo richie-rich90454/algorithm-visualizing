@@ -211,26 +211,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             for (const cellKey of rectangleCells) {
                 covered.add(cellKey);
             }
-            yield frame(5, `Emit rectangle at (${row}, ${col}) sized ${height}×${width}.`, rectangleCells, [row, col], {
-                row,
-                col,
-                width,
-                height,
-                rectangles: rectangles.map((rect) => ({ ...rect })),
-            });
+            yield frame(
+                4,
+                `Emit rectangle at (${row}, ${col}) sized ${height}×${width}.`,
+                rectangleCells,
+                [row, col],
+                {
+                    row,
+                    col,
+                    width,
+                    height,
+                    rectangles: rectangles.map((rect) => ({ ...rect })),
+                },
+            );
             step += 1;
 
-            yield frame(6, `Covered ${covered.size} cell(s); keep scanning.`, new Set(), [row, col], {
-                covered: covered.size,
-            });
+            yield frame(
+                4,
+                `Covered ${covered.size} cell(s); keep scanning.`,
+                new Set(),
+                [row, col],
+                {
+                    covered: covered.size,
+                },
+            );
             step += 1;
         }
     }
 
-    yield frame(7, `Done: ${rectangles.length} rectangle(s) tile the filled region.`, new Set(), null, {
-        rectangles: rectangles.map((rect) => ({ ...rect })),
-        count: rectangles.length,
-    });
+    yield frame(
+        5,
+        `Done: ${rectangles.length} rectangle(s) tile the filled region.`,
+        new Set(),
+        null,
+        {
+            rectangles: rectangles.map((rect) => ({ ...rect })),
+            count: rectangles.length,
+        },
+    );
 }
 
 /** The greedy meshing module, registered with the engine. */
@@ -272,9 +290,7 @@ const module: AlgorithmModule = {
         "scan cells in row-major order",
         "skip empty or already covered cells",
         "extend the rectangle to the right while cells are free",
-        "extend it downward while the whole strip is free",
-        "emit the rectangle and mark its cells covered",
-        "repeat until every filled cell is covered",
+        "extend it downward while the whole strip is free, then emit it and mark its cells covered",
         "done: rectangles tile the filled region",
     ],
 };

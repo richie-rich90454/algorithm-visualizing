@@ -120,7 +120,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (h === 0) {
             memo[h]![w] = 0;
             yield frame(
-                0,
+                5,
                 new Map([[`${h},${w}`, "sorted"]]),
                 `Base case: a ${h} by ${w} rectangle has no area, so it needs 0 squares.`,
                 { h, w },
@@ -130,7 +130,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (h === w) {
             memo[h]![w] = 1;
             yield frame(
-                0,
+                5,
                 new Map([[`${h},${w}`, "sorted"]]),
                 `Base case: a ${h} by ${w} square is covered by one square.`,
                 { h, w },
@@ -149,7 +149,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         let bestS = 1;
         for (let s = h; s >= 1; s -= 1) {
             yield frame(
-                2,
+                3,
                 new Map([
                     [`${h},${w}`, "comparing"],
                     [`${Math.min(h - s, w)},${Math.max(h - s, w)}`, "active"],
@@ -159,7 +159,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
             if (s === h) {
                 yield frame(
-                    3,
+                    0,
                     new Map([[`${h},${w}`, "comparing"]]),
                     `Place the ${s} by ${s} square at the bottom-left corner.`,
                     { h, w, side: s },
@@ -168,7 +168,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const topH = Math.min(h - s, w);
             const topW = Math.max(h - s, w);
             yield frame(
-                4,
+                2,
                 new Map([
                     [`${h},${w}`, "comparing"],
                     [`${topH},${topW}`, "active"],
@@ -180,7 +180,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             const rightH = Math.min(s, w - s);
             const rightW = Math.max(s, w - s);
             yield frame(
-                5,
+                4,
                 new Map([
                     [`${h},${w}`, "comparing"],
                     [`${rightH},${rightW}`, "active"],
@@ -226,12 +226,12 @@ const module: AlgorithmModule = {
     visualType: "grid",
     run,
     pseudocode: [
-        "set f(h, 0) <- 0, f(0, w) <- 0, and f(h, h) <- 1 for every square",
-        "for each rectangle h by w with h <= w and increasing area:",
-        "f(h, w) <- min over square side s <= h of 1 + f(h - s, w) + f(s, w - s)",
         "place the s by s square in the bottom-left corner",
+        "for each rectangle h by w with h <= w and increasing area:",
         "tile the top rectangle (h - s) by w independently",
+        "f(h, w) <- min over square side s <= h of 1 + f(h - s, w) + f(s, w - s)",
         "tile the right rectangle s by (w - s) independently",
+        "set f(h, 0) <- 0, f(0, w) <- 0, and f(h, h) <- 1 for every square",
         "keep the side s that minimizes the total square count",
         "done: f(rows, cols) is the minimum number of squares",
     ],

@@ -120,11 +120,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             : DEFAULT_DISTANCES;
     const m = distances.length;
     const k = Math.max(1, Math.min(m, Math.floor(task.servers ?? 2)));
-    const start = (Array.isArray(task.start) ? task.start.slice(0, k) : Array.from({ length: k }, (_, i) => i % m))
+    const start = (
+        Array.isArray(task.start)
+            ? task.start.slice(0, k)
+            : Array.from({ length: k }, (_, i) => i % m)
+    )
         .map((value) => Math.max(0, Math.min(m - 1, Math.floor(value))))
         .sort((a, b) => a - b);
-    const requests = (Array.isArray(task.requests) ? task.requests : [1, 2, 0, 3])
-        .map((value) => Math.max(0, Math.min(m - 1, Math.floor(value))));
+    const requests = (Array.isArray(task.requests) ? task.requests : [1, 2, 0, 3]).map((value) =>
+        Math.max(0, Math.min(m - 1, Math.floor(value))),
+    );
 
     const configurations = makeConfigurations(m, k);
     const indexByKey = new Map(configurations.map((config, index) => [keyOf(config), index]));
@@ -196,19 +201,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 yield emit(
                     5,
                     `Candidate = ${base} + ${distances[from]?.[request] ?? 0} = ${candidate}.`,
-                    new Map<string, EntityState>([
-                        [`${targetIndex},${column}`, "active"],
-                    ]),
+                    new Map<string, EntityState>([[`${targetIndex},${column}`, "active"]]),
                 );
                 if (candidate < (next[targetIndex] ?? Infinity)) {
                     next[targetIndex] = candidate;
                 }
                 yield emit(
-                    6,
+                    2,
                     `cost[${targetIndex}] <- min(cost, ${candidate}) = ${formatCost(next[targetIndex] ?? Infinity)}.`,
-                    new Map<string, EntityState>([
-                        [`${targetIndex},${column}`, "highlight"],
-                    ]),
+                    new Map<string, EntityState>([[`${targetIndex},${column}`, "highlight"]]),
                 );
             }
         }
@@ -216,13 +217,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const finalColumn = history[history.length - 1] ?? [];
-    const answer = finalColumn.reduce(
-        (best, value) => Math.min(best, value),
-        Infinity,
-    );
+    const answer = finalColumn.reduce((best, value) => Math.min(best, value), Infinity);
     const bestIndex = finalColumn.findIndex((value) => value === answer);
     yield emit(
-        7,
+        6,
         `Offline optimal cost is ${formatCost(answer)}, reached at configuration [${(configurations[bestIndex] ?? []).join(", ")}].`,
         new Map<string, EntityState>([[`${Math.max(0, bestIndex)},${requests.length}`, "sorted"]]),
         { answer: Number.isFinite(answer) ? answer : 0 },
@@ -245,11 +243,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up the work function with cost 0 at the start configuration",
         "for each request r in order",
-        "for every configuration c' with a finite cost",
+        "for every configuration c' with a finite cost: cost[c] <- min(cost[c], candidate)",
         "for every server p in c'",
         "move p to r and let c be the resulting configuration",
         "candidate <- cost[c'] + distance(p, r)",
-        "cost[c] <- min(cost[c], candidate)",
         "answer <- min over final configurations of cost",
     ],
     education: {
@@ -267,11 +264,11 @@ const module: AlgorithmModule = {
         uses: [
             "Online server and caching problems",
             "Foundations of competitive analysis for metrical services",
-            "Teaching state-space dynamic programming on configurations"
+            "Teaching state-space dynamic programming on configurations",
         ],
         references: [
             "Koutsoupias and Papadimitriou, On the k-Server Conjecture, Journal of the ACM, 1995",
-            "Borodin and El-Yaniv, Online Computation and Competitive Analysis, Cambridge University Press, 1998"
+            "Borodin and El-Yaniv, Online Computation and Competitive Analysis, Cambridge University Press, 1998",
         ],
         workedExample:
             "With two servers at 0 and 3 on a line and request 1, the work function moves the server at 0 (cost 1) or the one at 3 (cost 2), so configuration [1,3] gets cost 1. Request 2 then extends [1,3] by moving 1 (cost 2 total) or 3 (cost 3), and also extends other reachable configurations. After all requests the smallest final entry is the offline optimum.",

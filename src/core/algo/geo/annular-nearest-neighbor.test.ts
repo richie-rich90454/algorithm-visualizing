@@ -35,7 +35,18 @@ describe("Annular Nearest Neighbor", () => {
     });
 
     it("matches brute-force annular distance on several inputs", () => {
-        const points: Point[] = [[1, 1], [2, 5], [3, 3], [5, 5], [6, 2], [7, 7], [4, 6], [2, 2], [8, 4], [5, 1]];
+        const points: Point[] = [
+            [1, 1],
+            [2, 5],
+            [3, 3],
+            [5, 5],
+            [6, 2],
+            [7, 7],
+            [4, 6],
+            [2, 2],
+            [8, 4],
+            [5, 1],
+        ];
         const cases: Array<[Point, number, number]> = [
             [[4, 4], 1, 3],
             [[0, 0], 2, 6],
@@ -53,6 +64,9 @@ describe("Annular Nearest Neighbor", () => {
             } else {
                 expect(last.meta.distance).toBeCloseTo(expected, 9);
                 expect(last.meta.nearest).toBeGreaterThanOrEqual(0);
+                const nearest = last.meta.nearest as number;
+                const p = points[nearest]!;
+                expect(Math.hypot(p[0] - query[0], p[1] - query[1])).toBeCloseTo(expected, 9);
             }
         }
     });

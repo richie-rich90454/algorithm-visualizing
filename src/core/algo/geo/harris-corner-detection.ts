@@ -101,9 +101,9 @@ function makeCells(
  * @param input `{ image, k, threshold }` – grayscale image and tuning knobs.
  */
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task =
-        (input as { image?: Image; k?: number; threshold?: number } | null) ?? {};
-    const rawImage = Array.isArray(task.image) && task.image.length > 0 ? task.image : DEFAULT_IMAGE;
+    const task = (input as { image?: Image; k?: number; threshold?: number } | null) ?? {};
+    const rawImage =
+        Array.isArray(task.image) && task.image.length > 0 ? task.image : DEFAULT_IMAGE;
     const cols = Math.max(1, rawImage[0]?.length ?? 1);
     const image: Image = rawImage.map((row) =>
         Array.from({ length: cols }, (_, col) => Number(row?.[col] ?? 0)),
@@ -150,7 +150,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         },
     });
 
-    yield emit(0, `Harris corner detection on a ${cols}×${rows} image with k = ${k}.`, new Map(), false);
+    yield emit(
+        0,
+        `Harris corner detection on a ${cols}×${rows} image with k = ${k}.`,
+        new Map(),
+        false,
+    );
 
     for (let r = 1; r + 1 < rows; r += 1) {
         for (let c = 1; c + 1 < cols; c += 1) {
@@ -159,7 +164,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             yield emit(1, `Process pixel (${r}, ${c}).`, active);
 
             const [gx, gy] = gradient(r, c);
-            yield emit(2, `Central differences: Ix = ${gx}, Iy = ${gy}.`, active, true, {
+            yield emit(1, `Central differences: Ix = ${gx}, Iy = ${gy}.`, active, true, {
                 row: r,
                 col: c,
                 ix: gx,
@@ -181,7 +186,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             }
             window.set(key, "comparing");
             yield emit(
-                3,
+                2,
                 `Accumulate the 3×3 window: Sxx = ${sxx.toFixed(2)}, Syy = ${syy.toFixed(2)}, Sxy = ${sxy.toFixed(2)}.`,
                 window,
                 true,
@@ -190,19 +195,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
             const det = sxx * syy - sxy * sxy;
             const trace = sxx + syy;
-            yield emit(
-                4,
-                `det = ${det.toFixed(2)}, trace = ${trace.toFixed(2)}.`,
-                active,
-                true,
-                { row: r, col: c, det, trace },
-            );
+            yield emit(3, `det = ${det.toFixed(2)}, trace = ${trace.toFixed(2)}.`, active, true, {
+                row: r,
+                col: c,
+                det,
+                trace,
+            });
 
             const value = det - k * trace * trace;
             response[r]![c] = value;
             maxResponse = Math.max(maxResponse, value);
             yield emit(
-                5,
+                4,
                 `R(${r}, ${c}) = det - k·trace² = ${value.toFixed(3)}.`,
                 new Map([[key, "visited"]]),
                 true,
@@ -239,13 +243,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         corners.map(([r, c]) => [`${r},${c}`, "sorted"] as [string, EntityState]),
     );
     yield emit(
-        6,
+        5,
         `Non-maximum suppression keeps ${corners.length} corner(s) with R > ${threshold} and a positive local maximum.`,
         cornerStates,
     );
 
     yield emit(
-        7,
+        6,
         `Answer: ${corners.length} corner(s) at ${corners.map(([r, c]) => `(${r},${c})`).join(", ") || "(none)"}.`,
         cornerStates,
         true,
@@ -264,8 +268,7 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up image I and response map R <- 0",
-        "for each pixel (r, c) with a full neighborhood",
-        "Ix <- (I[r,c+1] - I[r,c-1])/2, Iy <- (I[r+1,c] - I[r-1,c])/2",
+        "for each pixel (r, c) with a full neighborhood, compute Ix and Iy by central differences",
         "accumulate Sxx, Syy, Sxy over the 3×3 window",
         "det <- Sxx*Syy - Sxy², trace <- Sxx + Syy",
         "R[r,c] <- det - k*trace²",

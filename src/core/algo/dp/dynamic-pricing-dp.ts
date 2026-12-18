@@ -105,7 +105,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const inventory = Math.max(0, Math.min(8, Math.floor(Number(task.inventory ?? 3))));
     const periods = Math.max(0, Math.min(8, Math.floor(Number(task.periods ?? 4))));
-    const rawPrices = (task.prices ?? [4, 6, 8]).slice(0, 5).map((p) => Math.max(0, Math.min(100, Number(p))));
+    const rawPrices = (task.prices ?? [4, 6, 8])
+        .slice(0, 5)
+        .map((p) => Math.max(0, Math.min(100, Number(p))));
     const prices = rawPrices.length > 0 ? rawPrices : [0];
     const rawDemand = (task.demand ?? [0.8, 0.5, 0.2]).slice(0, prices.length);
     const demand = prices.map((_, index) => {
@@ -139,33 +141,73 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { rows, cols, periods, inventory, prices: prices.join(","), ...meta },
     });
 
-    yield frame(0, `Start with ${inventory} unit(s), ${periods} period(s), and prices [${prices.join(", ")}].`, {
-        value: new Map(Array.from({ length: inventory + 1 }, (_, i) => [`${periods},${i}`, "sorted"] as [string, EntityState])),
-    }, { answer: 0 });
+    yield frame(
+        0,
+        `Start with ${inventory} unit(s), ${periods} period(s), and prices [${prices.join(", ")}].`,
+        {
+            value: new Map(
+                Array.from(
+                    { length: inventory + 1 },
+                    (_, i) => [`${periods},${i}`, "sorted"] as [string, EntityState],
+                ),
+            ),
+        },
+        { answer: 0 },
+    );
 
-    yield frame(1, "Terminal row: after the last period no revenue is possible, so every cell is 0.", {
-        value: new Map(Array.from({ length: inventory + 1 }, (_, i) => [`${periods},${i}`, "highlight"] as [string, EntityState])),
-    }, { t: periods });
+    yield frame(
+        1,
+        "Terminal row: after the last period no revenue is possible, so every cell is 0.",
+        {
+            value: new Map(
+                Array.from(
+                    { length: inventory + 1 },
+                    (_, i) => [`${periods},${i}`, "highlight"] as [string, EntityState],
+                ),
+            ),
+        },
+        { t: periods },
+    );
 
     for (let t = periods - 1; t >= 0; t -= 1) {
-        yield frame(2, `Period ${t}: optimize every inventory level using period ${t + 1}.`, {
-            value: new Map(Array.from({ length: inventory + 1 }, (_, i) => [`${t},${i}`, "comparing"] as [string, EntityState])),
-        }, { t });
+        yield frame(
+            2,
+            `Period ${t}: optimize every inventory level using period ${t + 1}.`,
+            {
+                value: new Map(
+                    Array.from(
+                        { length: inventory + 1 },
+                        (_, i) => [`${t},${i}`, "comparing"] as [string, EntityState],
+                    ),
+                ),
+            },
+            { t },
+        );
 
         for (let i = 0; i <= inventory; i += 1) {
             if (i === 0) {
                 value[t]![0] = 0;
-                yield frame(3, `Inventory 0 at period ${t}: no unit can be sold, so V = 0.`, {
-                    value: new Map<string, EntityState>([[`${t},0`, "highlight"]]),
-                }, { t, inventory: 0, best: 0 });
+                yield frame(
+                    3,
+                    `Inventory 0 at period ${t}: no unit can be sold, so V = 0.`,
+                    {
+                        value: new Map<string, EntityState>([[`${t},0`, "highlight"]]),
+                    },
+                    { t, inventory: 0, best: 0 },
+                );
                 continue;
             }
 
             let best = -Infinity;
             let bestPrice = -1;
-            yield frame(1, `V[${t}][${i}]: with ${i} unit(s) and ${t} period(s) left.`, {
-                value: new Map<string, EntityState>([[`${t},${i}`, "comparing"]]),
-            }, { t, inventory: i });
+            yield frame(
+                3,
+                `V[${t}][${i}]: with ${i} unit(s) and ${t} period(s) left.`,
+                {
+                    value: new Map<string, EntityState>([[`${t},${i}`, "comparing"]]),
+                },
+                { t, inventory: i },
+            );
 
             for (let p = 0; p < prices.length; p += 1) {
                 const price = prices[p] ?? 0;
@@ -201,13 +243,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 {
                     value: new Map<string, EntityState>([[`${t},${i}`, "highlight"]]),
                 },
-                { t, inventory: i, best, price: bestPrice >= 0 ? prices[bestPrice] ?? 0 : 0 },
+                { t, inventory: i, best, price: bestPrice >= 0 ? (prices[bestPrice] ?? 0) : 0 },
             );
         }
 
-        yield frame(6, `Period ${t} is complete; move one period earlier.`, {
-            value: new Map(Array.from({ length: inventory + 1 }, (_, i) => [`${t},${i}`, "sorted"] as [string, EntityState])),
-        }, { t });
+        yield frame(
+            2,
+            `Period ${t} is complete; move one period earlier.`,
+            {
+                value: new Map(
+                    Array.from(
+                        { length: inventory + 1 },
+                        (_, i) => [`${t},${i}`, "sorted"] as [string, EntityState],
+                    ),
+                ),
+            },
+            { t },
+        );
     }
 
     const answer = value[0]?.[inventory] ?? 0;
@@ -225,7 +277,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     yield frame(
-        7,
+        5,
         `Answer V[0][${inventory}] = ${fmt(answer)}; a sale path follows prices ${path.length > 0 ? path.join(" -> ") : "none"}.`,
         {
             value: new Map<string, EntityState>([
@@ -253,12 +305,10 @@ const module: AlgorithmModule = {
     pseudocode: [
         "set up V[T][i] <- 0 for every inventory level i; the horizon is over",
         "V[t][i] is the maximum expected revenue with i units and t periods left",
-        "process periods t from T-1 down to 0 in reverse order",
+        "process periods t from T-1 down to 0 in reverse order, one period earlier after each is filled",
         "for each inventory level i from 0 to I: if i = 0 then V[t][i] <- 0",
         "for each price p: sale <- q(p) * (p + V[t+1][i-1]), no sale <- (1 - q(p)) * V[t+1][i]",
-        "V[t][i] <- max over prices of sale + no sale; remember the price that attains it",
-        "move one period earlier once every inventory level is filled",
-        "answer <- V[0][I], with the optimal price path recovered from the stored choices",
+        "V[t][i] <- max over prices of sale + no sale; then answer <- V[0][I] with the price path",
     ],
     education: {
         intuition:

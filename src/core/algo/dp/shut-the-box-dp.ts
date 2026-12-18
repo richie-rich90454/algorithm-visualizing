@@ -52,9 +52,7 @@ function makeTiles(
     for (let i = 1; i <= n; i += 1) {
         const bit = 1 << (i - 1);
         const open = (mask & bit) !== 0;
-        const state =
-            states.get(i) ??
-            (chosen & bit ? "sorted" : open ? "idle" : "unvisited");
+        const state = states.get(i) ?? (chosen & bit ? "sorted" : open ? "idle" : "unvisited");
         tiles.push({
             id: `tile-${i}`,
             type: "cell" as const,
@@ -180,7 +178,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeTiles(n, mask),
             edges: [],
             description: `E[${mask}] = ${expected[mask]?.toFixed(3)} averaged over all 36 rolls.`,
-            codeLineNumber: 5,
+            codeLineNumber: 4,
             layout: "grid",
             meta: { mask, expected: expected[mask] ?? 0 },
         };
@@ -192,7 +190,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeTiles(n, 0),
         edges: [],
         description: `Expected final score from a fresh board is ${(expected[full] ?? 0).toFixed(3)}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { answer: expected[full] ?? 0, moves: bestMove.size },
     };
@@ -235,8 +233,7 @@ const module: AlgorithmModule = {
         "for each open-tile mask in increasing order, total the open tiles",
         "for each dice roll r with probability count(r)/36, look for tile subsets summing to r",
         "if a subset exists, take the best E[mask without subset]",
-        "if none exists, the turn ends and the score is the open total",
-        "E[mask] <- average over rolls and record the best closing move",
+        "E[mask] <- average over rolls and record the best closing move; if no subset exists, the turn ends and the score is the open total",
         "answer <- E[full board]",
     ],
 };

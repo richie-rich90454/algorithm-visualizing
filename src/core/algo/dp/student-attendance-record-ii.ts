@@ -89,13 +89,19 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta,
     });
 
-    yield frame(0, counts, new Map([[0, "sorted"]]), "Set up: the empty record is in state A0 L0.", {
-        n,
-    });
+    yield frame(
+        0,
+        counts,
+        new Map([[0, "sorted"]]),
+        "Set up: the empty record is in state A0 L0.",
+        {
+            n,
+        },
+    );
 
     for (let pos = 1; pos <= n; pos += 1) {
         yield frame(
-            1,
+            3,
             counts,
             new Map(),
             `Position ${pos} of ${n}: append one symbol to every valid prefix.`,
@@ -122,7 +128,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
         next[3] = ((next[3] ?? 0) + (counts[0] ?? 0) + (counts[1] ?? 0) + (counts[2] ?? 0)) % MOD;
         yield frame(
-            3,
+            1,
             counts,
             new Map([
                 [0, "comparing"],
@@ -165,10 +171,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         );
 
         counts = next.map((value) => value % MOD);
-        yield frame(6, counts, new Map(), `After position ${pos}: ${counts.reduce((a, b) => a + b, 0) % MOD} valid prefixes.`, {
-            pos,
-            total: counts.reduce((a, b) => a + b, 0) % MOD,
-        });
+        yield frame(
+            6,
+            counts,
+            new Map(),
+            `After position ${pos}: ${counts.reduce((a, b) => a + b, 0) % MOD} valid prefixes.`,
+            {
+                pos,
+                total: counts.reduce((a, b) => a + b, 0) % MOD,
+            },
+        );
     }
 
     const answer = counts.reduce((a, b) => a + b, 0) % MOD;
@@ -192,9 +204,9 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up counts <- {A0 L0: 1}, every other state 0",
-        "for pos <- 1 to n",
-        "append P: the trailing L run resets to 0 and the A flag is kept",
         "append A: states with no A yet move to A1 L0",
+        "append P: the trailing L run resets to 0 and the A flag is kept",
+        "for pos <- 1 to n",
         "append L: states with trailing L < 2 move to trailing L + 1",
         "states already trailing L = 2 cannot take another L",
         "replace counts with the next totals",

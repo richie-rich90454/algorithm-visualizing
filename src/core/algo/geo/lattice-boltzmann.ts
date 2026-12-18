@@ -37,7 +37,8 @@ function equilibrium(rho: number, ux: number, uy: number, i: number): number {
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { width?: number; height?: number; steps?: number; tau?: number } | null) ?? {};
+    const task =
+        (input as { width?: number; height?: number; steps?: number; tau?: number } | null) ?? {};
     const width = Math.max(3, Math.min(24, task.width ?? 10));
     const height = Math.max(3, Math.min(24, task.height ?? 10));
     const steps = Math.max(1, Math.min(40, task.steps ?? 8));
@@ -81,7 +82,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     type: "cell",
                     label: excess.toFixed(2),
                     value: rho,
-                    state: (excess > 0.05 ? "active" : excess < -0.02 ? "comparing" : "idle") as EntityState,
+                    state: (excess > 0.05
+                        ? "active"
+                        : excess < -0.02
+                          ? "comparing"
+                          : "idle") as EntityState,
                     x,
                     y,
                     width: 0,
@@ -127,7 +132,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 const ux = rho > 0 ? mx / rho : 0;
                 const uy = rho > 0 ? my / rho : 0;
                 for (let i = 0; i < 9; i += 1) {
-                    const post = (f[i]![index] as number) * (1 - 1 / tau) + (equilibrium(rho, ux, uy, i) / tau);
+                    const post =
+                        (f[i]![index] as number) * (1 - 1 / tau) +
+                        equilibrium(rho, ux, uy, i) / tau;
                     const nx = (x + CX[i]! + width) % width;
                     const ny = (y + CY[i]! + height) % height;
                     next[i]![ny * width + nx] = post;
@@ -138,12 +145,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield frameFor(step++, `Time step ${iteration}: begin collision and streaming.`, 1);
         yield frameFor(step++, `Summed distributions to get density and momentum at each cell.`, 2);
         yield frameFor(step++, `Computed the local equilibrium distribution.`, 3);
-        yield frameFor(step++, `Relaxed each population toward equilibrium using tau ${tau}.`, 4);
-        yield frameFor(step++, `Streamed populations along their lattice velocities.`, 5);
-        yield frameFor(step++, `Wrapped populations that left the periodic grid.`, 6);
+        yield frameFor(step++, `Relaxed each population toward equilibrium using tau ${tau}.`, 3);
+        yield frameFor(step++, `Streamed populations along their lattice velocities.`, 4);
+        yield frameFor(step++, `Wrapped populations that left the periodic grid.`, 4);
     }
 
-    const final = frameFor(step, `Simulation finished after ${steps} step(s); mass is conserved.`, 7);
+    const final = frameFor(
+        step,
+        `Simulation finished after ${steps} step(s); mass is conserved.`,
+        5,
+    );
     yield final;
 }
 
@@ -183,10 +194,8 @@ const module: AlgorithmModule = {
         "initialize nine distributions from a smooth density bump",
         "for each time step",
         "sum distributions to get density and momentum at each cell",
-        "compute the local equilibrium distribution",
-        "relax each population toward equilibrium using tau",
-        "stream populations along their lattice velocities",
-        "wrap populations that leave the periodic grid",
+        "compute the local equilibrium and relax each population toward it using tau",
+        "stream populations along their lattice velocities and wrap at the periodic grid",
         "report the evolved density field and conserved mass",
     ],
 };

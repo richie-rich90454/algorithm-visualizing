@@ -57,15 +57,15 @@ function boxDistSq(box: Box, q: Point): [number, number] {
     return [minD, farX * farX + farY * farY];
 }
 
-function build(points: Point[], depth: number): KdNode | undefined {
-    if (points.length === 0) return undefined;
+function build(entries: Array<{ p: Point; i: number }>, depth: number): KdNode | undefined {
+    if (entries.length === 0) return undefined;
     const axis = depth % 2;
-    const sorted = points.map((p, i) => ({ p, i })).sort((a, b) => a.p[axis] - b.p[axis] || a.i - b.i);
+    const sorted = [...entries].sort((a, b) => a.p[axis] - b.p[axis] || a.i - b.i);
     const mid = Math.floor(sorted.length / 2);
     const chosen = sorted[mid]!;
     const node: KdNode = { point: chosen.p, index: chosen.i, axis, box: boxOf(chosen.p) };
-    node.left = build(sorted.slice(0, mid).map((x) => x.p), depth + 1);
-    node.right = build(sorted.slice(mid + 1).map((x) => x.p), depth + 1);
+    node.left = build(sorted.slice(0, mid), depth + 1);
+    node.right = build(sorted.slice(mid + 1), depth + 1);
     if (node.left) node.box = union(node.box, node.left.box);
     if (node.right) node.box = union(node.box, node.right.box);
     return node;
@@ -100,11 +100,26 @@ function makeEntities(points: Point[], query: Point, highlight: number): VisualE
 }
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
-    const task = (input as { points?: Point[]; query?: Point; inner?: number; outer?: number } | null) ?? {};
-    const points: Point[] = Array.isArray(task.points) && task.points.length > 0
-        ? task.points.map((p) => [Number(p[0]), Number(p[1])] as Point)
-        : [[1, 1], [2, 5], [3, 3], [5, 5], [6, 2], [7, 7], [4, 6], [2, 2], [8, 4], [5, 1]];
-    const query: Point = Array.isArray(task.query) ? [Number(task.query[0]), Number(task.query[1])] : [4, 4];
+    const task =
+        (input as { points?: Point[]; query?: Point; inner?: number; outer?: number } | null) ?? {};
+    const points: Point[] =
+        Array.isArray(task.points) && task.points.length > 0
+            ? task.points.map((p) => [Number(p[0]), Number(p[1])] as Point)
+            : [
+                  [1, 1],
+                  [2, 5],
+                  [3, 3],
+                  [5, 5],
+                  [6, 2],
+                  [7, 7],
+                  [4, 6],
+                  [2, 2],
+                  [8, 4],
+                  [5, 1],
+              ];
+    const query: Point = Array.isArray(task.query)
+        ? [Number(task.query[0]), Number(task.query[1])]
+        : [4, 4];
     const inner = typeof task.inner === "number" ? Math.max(0, task.inner) : 1;
     const outer = typeof task.outer === "number" ? Math.max(inner, task.outer) : 3;
     const innerSq = inner * inner;
@@ -138,25 +153,40 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     push(-1, `Annular query from (${query[0]}, ${query[1]}) with radii ${inner} to ${outer}.`, 0);
-    const root = build(points, 0);
+    const root = build(
+        points.map((p, i) => ({ p, i })),
+        0,
+    );
     push(-1, `Built a kd-tree over ${points.length} point(s).`, 1);
 
     const visit = (node: KdNode | undefined): void => {
         if (!node) return;
         visits += 1;
         const [minD, maxD] = boxDistSq(node.box, query);
-        if (frames.length < 26) push(node.index, `Box distances: nearest ${Math.sqrt(Math.max(0, minD)).toFixed(2)}, farthest ${Math.sqrt(maxD).toFixed(2)}.`, 2);
+        if (frames.length < 26)
+            push(
+                node.index,
+                `Box distances: nearest ${Math.sqrt(Math.max(0, minD)).toFixed(2)}, farthest ${Math.sqrt(maxD).toFixed(2)}.`,
+                2,
+            );
         if (minD > outerSq || maxD < innerSq) {
             prunes += 1;
-            if (frames.length < 26) push(node.index, `Pruned a subtree whose box misses the annulus.`, 3);
+            if (frames.length < 26)
+                push(node.index, `Pruned a subtree whose box misses the annulus.`, 3);
             return;
         }
         const d = distSq(node.point, query);
-        if (frames.length < 26) push(node.index, `Test node point ${node.index}: squared distance ${d.toFixed(2)}.`, 4);
+        if (frames.length < 26)
+            push(node.index, `Test node point ${node.index}: squared distance ${d.toFixed(2)}.`, 4);
         if (d >= innerSq && d <= outerSq && d < bestDist) {
             bestDist = d;
             bestIndex = node.index;
-            if (frames.length < 26) push(node.index, `New nearest in annulus: point ${node.index} at distance ${Math.sqrt(d).toFixed(2)}.`, 5);
+            if (frames.length < 26)
+                push(
+                    node.index,
+                    `New nearest in annulus: point ${node.index} at distance ${Math.sqrt(d).toFixed(2)}.`,
+                    5,
+                );
         }
         const first = query[node.axis] <= node.point[node.axis] ? node.left : node.right;
         const second = first === node.left ? node.right : node.left;
@@ -170,7 +200,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: frames.length,
         entities: makeEntities(points, query, bestIndex).map((e) => ({
             ...e,
-            state: (e.id === `point-${bestIndex}` ? "sorted" : e.id === "query" ? "pivot" : "idle") as EntityState,
+            state: (e.id === `point-${bestIndex}`
+                ? "sorted"
+                : e.id === "query"
+                  ? "pivot"
+                  : "idle") as EntityState,
         })),
         edges: [],
         description:
@@ -222,7 +256,18 @@ const module: AlgorithmModule = {
     category: "geometry",
     complexity: { time: "O(sqrt n) typical", space: "O(n)" },
     defaultInput: {
-        points: [[1, 1], [2, 5], [3, 3], [5, 5], [6, 2], [7, 7], [4, 6], [2, 2], [8, 4], [5, 1]],
+        points: [
+            [1, 1],
+            [2, 5],
+            [3, 3],
+            [5, 5],
+            [6, 2],
+            [7, 7],
+            [4, 6],
+            [2, 2],
+            [8, 4],
+            [5, 1],
+        ],
         query: [4, 4],
         inner: 1,
         outer: 3,

@@ -126,19 +126,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [5, 1],
         ],
     ];
-    const rewards: Cube = Array.isArray(task.rewards) && task.rewards.length > 0 ? task.rewards : defaultRewards;
+    const rewards: Cube =
+        Array.isArray(task.rewards) && task.rewards.length > 0 ? task.rewards : defaultRewards;
     const nStates = rewards.length;
-    const transitions: Kernel = Array.isArray(task.transitions) && task.transitions.length === nStates
-        ? task.transitions
-        : Array.from({ length: nStates }, (_, s) =>
-            Array.from({ length: 2 }, () =>
-                Array.from({ length: 2 }, () =>
-                    Array.from({ length: nStates }, (_, next) =>
-                        next === s ? 0.6 : next === (s + 1) % nStates ? 0.4 : 0,
-                    ),
-                ),
-            ),
-        );
+    const transitions: Kernel =
+        Array.isArray(task.transitions) && task.transitions.length === nStates
+            ? task.transitions
+            : Array.from({ length: nStates }, (_, s) =>
+                  Array.from({ length: 2 }, () =>
+                      Array.from({ length: 2 }, () =>
+                          Array.from({ length: nStates }, (_, next) =>
+                              next === s ? 0.6 : next === (s + 1) % nStates ? 0.4 : 0,
+                          ),
+                      ),
+                  ),
+              );
 
     let values = new Array<number>(nStates).fill(0);
     const strategies = new Array<number>(nStates).fill(0);
@@ -164,7 +166,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, strategies),
             edges: [],
             description: `Iteration ${iteration}: apply the Shapley backup to every state.`,
-            codeLineNumber: 1,
+            codeLineNumber: 2,
             layout: "grid",
             meta: { iteration, delta: Number.isFinite(delta) ? delta : -1 },
         };
@@ -187,7 +189,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 entities: makeCells(values, strategies, new Map([[s, "comparing"]])),
                 edges: [],
                 description: `State ${s}: Q(s, a, b) combines reward with ${gamma} times the expected next value.`,
-                codeLineNumber: 2,
+                codeLineNumber: 1,
                 layout: "grid",
                 meta: { state: s, iteration, q: q.map((row) => [...row]) },
             };
@@ -229,7 +231,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeCells(values, strategies),
             edges: [],
             description: `Largest value change this iteration is ${delta.toFixed(6)}.`,
-            codeLineNumber: 5,
+            codeLineNumber: 6,
             layout: "grid",
             meta: { iteration, delta },
         };
@@ -243,7 +245,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             description: converged
                 ? `Change ${delta.toFixed(6)} is below tolerance ${tolerance}; stop.`
                 : `Change ${delta.toFixed(6)} is still above tolerance ${tolerance}; continue.`,
-            codeLineNumber: 6,
+            codeLineNumber: 5,
             layout: "grid",
             meta: { iteration, delta, converged },
         };
@@ -253,7 +255,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield {
         stepNumber: step,
-        entities: makeCells(values, strategies, new Map(values.map((_, index) => [index, "sorted" as EntityState]))),
+        entities: makeCells(
+            values,
+            strategies,
+            new Map(values.map((_, index) => [index, "sorted" as EntityState])),
+        ),
         edges: [],
         description: `Game value V = [${values.map((v) => v.toFixed(4)).join(", ")}] after ${iteration} iterations.`,
         codeLineNumber: 7,
@@ -302,12 +308,12 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "initialize V(s) <- 0 for every state of the game",
-        "repeat the Shapley backup until values stop changing",
         "for each state s: build Q(s, a, b) <- reward + gamma * expected next value",
+        "repeat the Shapley backup until values stop changing",
         "solve the 2x2 matrix game at s for its value and maximizing row mixture",
         "set Vnew(s) <- value and remember the row mixture",
-        "measure the largest change between Vnew and V",
         "stop when that change is below the tolerance",
+        "measure the largest change between Vnew and V",
         "return the value vector and the optimal row mixtures",
     ],
 };

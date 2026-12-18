@@ -61,18 +61,30 @@ function cells(
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
-    const width = Math.max(1, Math.min(18, Math.floor(Number.isFinite(task.width) ? Number(task.width) : 4)));
-    const height = Math.max(1, Math.min(18, Math.floor(Number.isFinite(task.height) ? Number(task.height) : 3)));
-    const pieces = (task.pieces ?? [
-        { w: 2, h: 1, value: 3 },
-        { w: 3, h: 2, value: 5 },
-        { w: 4, h: 3, value: 8 },
-        { w: 1, h: 1, value: 1 },
-        { w: 2, h: 2, value: 7 },
-    ]).filter((p) => p.w > 0 && p.h > 0 && Number.isFinite(p.value));
+    const width = Math.max(
+        1,
+        Math.min(18, Math.floor(Number.isFinite(task.width) ? Number(task.width) : 4)),
+    );
+    const height = Math.max(
+        1,
+        Math.min(18, Math.floor(Number.isFinite(task.height) ? Number(task.height) : 3)),
+    );
+    const pieces = (
+        task.pieces ?? [
+            { w: 2, h: 1, value: 3 },
+            { w: 3, h: 2, value: 5 },
+            { w: 4, h: 3, value: 8 },
+            { w: 1, h: 1, value: 1 },
+            { w: 2, h: 2, value: 7 },
+        ]
+    ).filter((p) => p.w > 0 && p.h > 0 && Number.isFinite(p.value));
 
-    const best: number[][] = Array.from({ length: width + 1 }, () => new Array<number>(height + 1).fill(0));
-    const computed: boolean[][] = Array.from({ length: width + 1 }, () => new Array<boolean>(height + 1).fill(false));
+    const best: number[][] = Array.from({ length: width + 1 }, () =>
+        new Array<number>(height + 1).fill(0),
+    );
+    const computed: boolean[][] = Array.from({ length: width + 1 }, () =>
+        new Array<boolean>(height + 1).fill(false),
+    );
     const valueOf = (w: number, h: number): number =>
         pieces.reduce((acc, p) => (p.w === w && p.h === h ? Math.max(acc, p.value) : acc), 0);
 
@@ -92,11 +104,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { width, height, ...meta },
     });
 
-    yield snapshot(0, `Guillotine cutting of a ${width}x${height} sheet into ${pieces.length} piece types.`, null, {});
+    yield snapshot(
+        0,
+        `Guillotine cutting of a ${width}x${height} sheet into ${pieces.length} piece types.`,
+        null,
+        {},
+    );
 
     for (let w = 1; w <= width; w += 1) {
         for (let h = 1; h <= height; h += 1) {
-            yield snapshot(1, `Sub-rectangle ${w}x${h}: solve it from smaller widths and heights.`, [w, h], { w, h });
+            yield snapshot(
+                1,
+                `Sub-rectangle ${w}x${h}: solve it from smaller widths and heights.`,
+                [w, h],
+                { w, h },
+            );
 
             let value = valueOf(w, h);
             let cut = "whole";
@@ -108,9 +130,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     value = candidate;
                     cut = `vertical at ${x}`;
                 }
-                yield snapshot(3, `Vertical cut ${x} + ${w - x}: ${candidate} versus ${value}.`, [w, h], {
-                    w, h, cut: x, candidate,
-                });
+                yield snapshot(
+                    3,
+                    `Vertical cut ${x} + ${w - x}: ${candidate} versus ${value}.`,
+                    [w, h],
+                    {
+                        w,
+                        h,
+                        cut: x,
+                        candidate,
+                    },
+                );
             }
 
             for (let y = 1; y < h; y += 1) {
@@ -119,16 +149,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                     value = candidate;
                     cut = `horizontal at ${y}`;
                 }
-                yield snapshot(4, `Horizontal cut ${y} + ${h - y}: ${candidate} versus ${value}.`, [w, h], {
-                    w, h, cut: y, candidate,
-                });
+                yield snapshot(
+                    4,
+                    `Horizontal cut ${y} + ${h - y}: ${candidate} versus ${value}.`,
+                    [w, h],
+                    {
+                        w,
+                        h,
+                        cut: y,
+                        candidate,
+                    },
+                );
             }
 
             const row = best[w];
             if (row) row[h] = value;
             const flags = computed[w];
             if (flags) flags[h] = true;
-            yield snapshot(5, `best[${w}][${h}] = ${value} using ${cut}.`, [w, h], { w, h, value });
+            yield snapshot(1, `best[${w}][${h}] = ${value} using ${cut}.`, [w, h], { w, h, value });
         }
     }
 
@@ -138,7 +176,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: cells(best, width, height, computed, null, true),
         edges: [],
         description: `Maximum guillotine value for ${width}x${height} is ${answer}.`,
-        codeLineNumber: 6,
+        codeLineNumber: 5,
         layout: "grid",
         meta: { width, height, answer },
     };
@@ -164,11 +202,10 @@ const module: AlgorithmModule = {
     run,
     pseudocode: [
         "set up best[w][h] for every sub-rectangle of the sheet",
-        "for widths w from 1 to W and heights h from 1 to H",
+        "for widths w from 1 to W and heights h from 1 to H: best[w][h] <- largest candidate",
         "start with the value of a single piece that fits exactly, or zero",
         "try every vertical cut x and combine best[x][h] with best[w-x][h]",
         "try every horizontal cut y and combine best[w][y] with best[w][h-y]",
-        "keep the largest candidate and record its cut",
         "report best[W][H] as the maximum guillotine value",
     ],
     education: {
