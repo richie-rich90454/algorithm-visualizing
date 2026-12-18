@@ -122,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             flipPrefix(stack, 1);
             flips += 1;
             yield snap(
-                `Burnt side up: flipping the top pancake to prepare the seat.`,
+                `Burnt side down: flipping the top pancake to prepare the seat.`,
                 3,
                 new Map([[0, "swapped"]]),
             );

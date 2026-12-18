@@ -24,7 +24,14 @@ describe("TimSort", () => {
     });
 
     it("sorts every input and preserves it as a multiset (oracle: Array.prototype.sort)", () => {
-        const cases = [[], [7], [3, 3, 1], [5, -2, 0, 9, -8]];
+        const cases = [
+            [],
+            [7],
+            [3, 3, 1],
+            [5, -2, 0, 9, -8],
+            [9, 8, 7, 6, 5, 4, 3, 2, 1],
+            [2, 1, 3],
+        ];
         for (const input of cases) {
             const frames = [...timSort.run(input)];
             const final = frames[frames.length - 1]!.entities.map(

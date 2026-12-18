@@ -89,7 +89,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(coefficients, index, false),
             edges: [],
             description: `Horner step ${index}: fold coefficient ${coefficients[index]} with t = ${(1 / first).toFixed(4)}; running value ${accumulator.toFixed(6)}.`,
-            codeLineNumber: index === 0 ? 1 : 2,
+            codeLineNumber: 1,
             layout: "array",
             meta: {
                 n,
@@ -113,7 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             entities: makeBars(terms, -1, false),
             edges: [],
             description: `At z = ${z.toFixed(4)} the terms sum to X(z) = ${value.toFixed(6)}.`,
-            codeLineNumber: 3,
+            codeLineNumber: 2,
             layout: "array",
             meta: {
                 n,

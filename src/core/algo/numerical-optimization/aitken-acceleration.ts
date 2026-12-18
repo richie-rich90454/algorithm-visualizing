@@ -87,9 +87,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         ? task.sequence.filter((v): v is number => typeof v === "number" && Number.isFinite(v))
         : [];
     const sequence: number[] =
-        provided.length >= 3
-            ? provided
-            : Array.from({ length: 10 }, (_, k) => 2 + Math.pow(0.5, k));
+        provided.length > 0 ? provided : Array.from({ length: 10 }, (_, k) => 2 + Math.pow(0.5, k));
     const referenceLimit =
         typeof task.limit === "number" && Number.isFinite(task.limit) ? task.limit : 2;
 
@@ -109,7 +107,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
 
     let step = 1;
-    let lastEstimate = sequence[0] ?? 0;
+    let lastEstimate = sequence[sequence.length - 1] ?? 0;
     for (let i = 0; i + 2 < sequence.length; i += 1) {
         const a0 = sequence[i]!;
         const a1 = sequence[i + 1]!;
@@ -175,14 +173,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeBars(sequence, null, lastEstimate, true),
         edges: [],
-        description: `Aitken extrapolation gives a limit estimate of ${lastEstimate.toFixed(10)}.`,
+        description:
+            sequence.length >= 3
+                ? `Aitken extrapolation gives a limit estimate of ${lastEstimate.toFixed(10)}.`
+                : `Fewer than three terms: no Aitken estimate, last raw term ${lastEstimate.toFixed(10)}.`,
         codeLineNumber: 4,
         layout: "array",
         meta: {
             terms: sequence.length,
             estimate: lastEstimate,
-            iteration: sequence.length - 2,
-            converged: true,
+            iteration: Math.max(0, sequence.length - 2),
+            converged: sequence.length >= 3,
             referenceLimit,
             error: Math.abs(lastEstimate - referenceLimit),
         },

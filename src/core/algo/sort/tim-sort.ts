@@ -188,15 +188,34 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let lo = 0;
 
     while (lo < n) {
-        // Scan forward while the sequence is non-decreasing.
         let hi = lo + 1;
-        while (hi < n) {
-            const prev = arr[hi - 1];
-            const curr = arr[hi];
-            if (prev === undefined || curr === undefined || curr < prev) {
-                break;
+        if (hi < n && (arr[hi] as number) < (arr[hi - 1] as number)) {
+            // Strictly descending: extend, then reverse into ascending order.
+            while (hi < n && (arr[hi] as number) < (arr[hi - 1] as number)) hi += 1;
+            const segment = arr.slice(lo, hi).reverse();
+            for (let k = 0; k < segment.length; k += 1) arr[lo + k] = segment[k] as number;
+            const reversedStates = new Map<number, EntityState>();
+            for (let k = lo; k < hi; k += 1) reversedStates.set(k, "swapped");
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, reversedStates),
+                edges: [],
+                description: `Descending run [${lo}..${hi - 1}] reversed into ascending order.`,
+                codeLineNumber: 1,
+                layout: "array",
+                meta: { run: [lo, hi] },
+            };
+            step += 1;
+        } else {
+            // Scan forward while the sequence is non-decreasing.
+            while (hi < n) {
+                const prev = arr[hi - 1];
+                const curr = arr[hi];
+                if (prev === undefined || curr === undefined || curr < prev) {
+                    break;
+                }
+                hi += 1;
             }
-            hi += 1;
         }
 
         {

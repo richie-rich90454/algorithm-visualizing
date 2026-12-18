@@ -103,9 +103,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     const formulas: Array<{ name: string; value: number; line: number }> = [
-        { name: "forward", value: forward, line: 2 },
-        { name: "backward", value: backward, line: 3 },
-        { name: "central", value: central, line: 4 },
+        { name: "forward", value: forward, line: 0 },
+        { name: "backward", value: backward, line: 0 },
+        { name: "central", value: central, line: 1 },
     ];
     for (const formula of formulas) {
         if (exclude !== null && formula.name !== exclude) {
@@ -139,7 +139,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         entities: makeBars([fMinus, fAt, fPlus, richardson, analytic], 3, true),
         edges: [],
         description: `Richardson extrapolation of two centered estimates gives ${richardson.toFixed(9)}, error ${Math.abs(richardson - analytic).toExponential(2)}.`,
-        codeLineNumber: 1,
+        codeLineNumber: 3,
         layout: "array",
         meta: {
             func: name,

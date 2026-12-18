@@ -96,7 +96,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     let converged = false;
+    let lastIteration = 0;
     for (let k = 1; k <= iterations; k += 1) {
+        lastIteration = k;
         if (k === 1) {
             yield {
                 stepNumber: step,
@@ -193,7 +195,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         description: `Done at (${x[0].toExponential(3)}, ${x[1].toExponential(3)}) with f = ${objective(x).toExponential(3)}.`,
         codeLineNumber: 6,
         layout: "array",
-        meta: meta(iterations, { converged }),
+        meta: meta(lastIteration, { converged }),
     };
 }
 
