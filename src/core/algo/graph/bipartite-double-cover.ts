@@ -37,7 +37,7 @@ function undirectedEdges(adjacency: Adj): Array<[string, string]> {
     const out: Array<[string, string]> = [];
     for (const a of Object.keys(adjacency).sort()) {
         for (const b of [...(adjacency[a] ?? [])].sort()) {
-            if (!adjacency[b] || a === b) continue;
+            if (a === b) continue;
             const key = a < b ? `${a}|${b}` : `${b}|${a}`;
             if (seen.has(key)) continue;
             seen.add(key);

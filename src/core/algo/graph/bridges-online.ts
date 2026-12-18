@@ -97,7 +97,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             vertices?: Array<string | number>;
             edges?: Array<[string | number, string | number]>;
         } | null) ?? {};
-    const vertices = (task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => String(v));
     const incoming: Array<[string, string]> = (
         task.edges ?? [
             [0, 1],
@@ -109,6 +108,12 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             [5, 3],
         ]
     ).map(([a, b]) => [String(a), String(b)]);
+    const vertices = [
+        ...new Set([
+            ...(task.vertices ?? [0, 1, 2, 3, 4, 5]).map((v) => String(v)),
+            ...incoming.flat(),
+        ]),
+    ];
 
     let step = 0;
     const current: Edge[] = [];

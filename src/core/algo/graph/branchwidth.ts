@@ -50,6 +50,7 @@ const DEFAULT_GRAPH: Adjacency = {
 };
 
 const MAX_VERTICES = 16;
+const MAX_EDGES = 20;
 const MAX_FRAMES = 700;
 
 function normalize(input: unknown): Adjacency {
@@ -95,6 +96,25 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const edgeMasks = edgePairs.map(
         ([u, v]) => (1 << (index.get(u) as number)) | (1 << (index.get(v) as number)),
     );
+
+    const nodes = makeGraphNodes(vertices);
+    const baseEdges = makeGraphEdges(adjacency);
+    let step = 0;
+
+    // shortcut: boundary masks use one bit per vertex and the DP is 3^m.
+    if (m > MAX_EDGES || vertices.length > MAX_VERTICES) {
+        yield {
+            stepNumber: 0,
+            entities: nodes.map((node) => ({ ...node, metadata: { ...node.metadata } })),
+            edges: baseEdges.map((edge) => ({ ...edge })),
+            description: `Input has ${vertices.length} vertices and ${m} edges; the exact DP is capped at ${MAX_VERTICES} vertices and ${MAX_EDGES} edges, so the branchwidth is undecided.`,
+            codeLineNumber: 5,
+            layout: "graph",
+            meta: { branchwidth: "undecided", capped: true },
+        };
+        return;
+    }
+
     const full = m === 0 ? 0 : (1 << m) - 1;
     const boundary = new Array<number>(1 << m).fill(0);
     for (let mask = 1; mask <= full; mask += 1) {
@@ -103,10 +123,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         boundary[mask] = boundary[mask ^ low] | (edgeMasks[bit] ?? 0);
     }
     const dp = new Array<number>(1 << m).fill(Infinity);
-
-    const nodes = makeGraphNodes(vertices);
-    const baseEdges = makeGraphEdges(adjacency);
-    let step = 0;
 
     const vertexNames = (mask: number): string[] =>
         vertices.filter((_, i) => ((mask >> i) & 1) === 1);
@@ -168,17 +184,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { edges: edgeNames(full), vertices: vertices.length },
     });
 
-    if (vertices.length > MAX_VERTICES) {
-        yield snap(
-            `Input has ${vertices.length} vertices; the exact DP is capped at ${MAX_VERTICES}.`,
-            5,
-            {
-                meta: { branchwidth: 0 },
-            },
-        );
-        return;
-    }
-
     for (let mask = 1; mask <= full && step < MAX_FRAMES; mask += 1) {
         yield snap(
             `Boundary of {${edgeNames(mask).join(", ")}} is [${vertexNames(boundary[mask]).join(", ")}].`,
@@ -238,11 +243,18 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const raw = m === 0 ? 0 : dp[full];
-    const branchwidth = m === 0 ? 0 : Math.max(1, raw);
-    yield snap(`Done: the branchwidth is ${branchwidth}.`, 5, {
-        subset: full,
-        meta: { branchwidth },
-    });
+    const computed = m === 0 || Number.isFinite(raw);
+    const branchwidth = computed ? (m === 0 ? 0 : Math.max(1, raw)) : "undecided";
+    yield snap(
+        computed
+            ? `Done: the branchwidth is ${branchwidth}.`
+            : `Frame budget of ${MAX_FRAMES} reached before the full edge set; the branchwidth is undecided.`,
+        5,
+        {
+            subset: full,
+            meta: { branchwidth, capped: !computed },
+        },
+    );
 }
 
 const module: AlgorithmModule = {

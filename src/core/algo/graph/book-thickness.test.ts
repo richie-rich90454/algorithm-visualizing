@@ -72,7 +72,7 @@ function referenceBookThickness(n: number, edges: Array<[number, number]>): numb
                 const pb = position.get(b) as number;
                 const pc = position.get(c) as number;
                 const pd = position.get(d) as number;
-                return (pa - pc) * (pa - pd) < 0 && (pb - pc) * (pb - pd) < 0;
+                return (pa - pc) * (pa - pd) < 0 !== (pb - pc) * (pb - pd) < 0;
             };
             const total = pages ** m;
             for (let code = 0; code < total; code += 1) {
@@ -163,6 +163,37 @@ describe("Book Thickness", () => {
         checkFrames(frames);
         const lines = new Set(frames.map((frame) => frame.codeLineNumber));
         expect(lines.size).toBe(mod.pseudocode?.length ?? 0);
+    });
+
+    it("certifies the final embedding: one page per crossing-free class", () => {
+        const frames = collect(mod.defaultInput);
+        const final = frames[frames.length - 1]!;
+        const spine = new Map<string, number>(
+            final.entities.map((entity) => [entity.label, Number(entity.metadata.spine)]),
+        );
+        expect(spine.size).toBe(final.entities.length);
+        const placed = final.edges.map((edge) => ({
+            a: edge.sourceId.slice("node-".length),
+            b: edge.targetId.slice("node-".length),
+            page: String(edge.label),
+        }));
+        expect(new Set(placed.map((edge) => edge.page)).size).toBe(
+            Number(final.meta.bookThickness),
+        );
+        for (let i = 0; i < placed.length; i += 1) {
+            for (let j = i + 1; j < placed.length; j += 1) {
+                const x = placed[i]!;
+                const y = placed[j]!;
+                if (x.page !== y.page) continue;
+                if (x.a === y.a || x.a === y.b || x.b === y.a || x.b === y.b) continue;
+                const pa = spine.get(x.a)!;
+                const pb = spine.get(x.b)!;
+                const pc = spine.get(y.a)!;
+                const pd = spine.get(y.b)!;
+                const cross = (pa - pc) * (pa - pd) < 0 !== (pb - pc) * (pb - pd) < 0;
+                expect(cross).toBe(false);
+            }
+        }
     });
 
     it("terminates and is deterministic", () => {

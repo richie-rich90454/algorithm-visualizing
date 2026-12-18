@@ -56,8 +56,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     };
     const vertices = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const neighbors = new Map<string, Set<string>>(
-        vertices.map((vertex) => [vertex, new Set(adjacency[vertex] ?? [])]),
+        vertices.map((vertex) => [vertex, new Set<string>()]),
     );
+    for (const [u, list] of Object.entries(adjacency)) {
+        for (const v of list) {
+            if (u === v) continue;
+            neighbors.get(u)?.add(v);
+            neighbors.get(v)?.add(u);
+        }
+    }
     const outer = (task.outer ?? vertices.slice(0, 3)).filter((id) => vertices.includes(id));
 
     const nodes = makeGraphNodes(vertices);
@@ -160,9 +167,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 neighbors: onCycle,
             });
             const indices = onCycle.map((id) => cycle.indexOf(id)).sort((a, b) => a - b);
-            const contiguous = indices.every(
-                (value, i) => i === 0 || value === (indices[i - 1] as number) + 1,
-            );
+            const k = indices.length;
+            const gaps: number[] = [];
+            for (let i = 0; i < k; i += 1) {
+                const from = indices[i] as number;
+                const to = indices[(i + 1) % k] as number;
+                const distance = i === k - 1 ? to + cycle.length - from : to - from;
+                if (distance > 1) gaps.push(i);
+            }
+            const contiguous = k === cycle.length || gaps.length === 1;
             yield snap(
                 contiguous
                     ? `${vertex}: the neighbors are consecutive on the cycle.`
@@ -174,8 +187,21 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 continue;
             }
             chosen = vertex;
-            firstIndex = indices[0] as number;
-            lastIndex = indices[indices.length - 1] as number;
+            if (k === cycle.length) {
+                firstIndex = 0;
+                lastIndex = cycle.length - 1;
+            } else {
+                const gapAt = gaps[0] as number;
+                const start = indices[(gapAt + 1) % k] as number;
+                const end = indices[gapAt] as number;
+                if (start > 0) {
+                    const rotated = [...cycle.slice(start), ...cycle.slice(0, start)];
+                    cycle.length = 0;
+                    cycle.push(...rotated);
+                }
+                firstIndex = 0;
+                lastIndex = (end - start + cycle.length) % cycle.length;
+            }
             outerNeighbors = onCycle;
             break;
         }

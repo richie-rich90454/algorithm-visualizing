@@ -54,15 +54,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             ["A", 1],
         ],
     };
-    const plain: Record<string, string[]> = {};
+    const neighborSets = new Map<string, Set<string>>();
     const weight = new Map<string, number>();
     for (const [u, vs] of Object.entries(wadj)) {
-        plain[u] = vs.map(([v, w]) => {
+        if (!neighborSets.has(u)) neighborSets.set(u, new Set());
+        for (const [v, w] of vs) {
+            if (u === v) continue;
+            if (!neighborSets.has(v)) neighborSets.set(v, new Set());
+            neighborSets.get(u)?.add(v);
+            neighborSets.get(v)?.add(u);
             weight.set([u, v].sort().join("|"), w);
-            return v;
-        });
+        }
     }
-    const adjacency = plain;
+    const adjacency: Record<string, string[]> = {};
+    for (const [v, set] of neighborSets) adjacency[v] = [...set].sort();
 
     const labels = [...new Set([...Object.keys(adjacency), ...Object.values(adjacency).flat()])];
     const nodes = makeGraphNodes(labels.length > 0 ? labels : ["A"]);

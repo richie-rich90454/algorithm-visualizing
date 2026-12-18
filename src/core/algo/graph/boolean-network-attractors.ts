@@ -80,6 +80,33 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const stateCount = 1 << n;
     const indexOf = new Map<string, number>(nodes.map((node, i) => [node.name, i]));
 
+    // shortcut: the state space is 2^n, so keep it to a visualizable size.
+    const MAX_NODES = 12;
+    if (n > MAX_NODES) {
+        const entities: VisualEntity[] = nodes.map((node, i) => ({
+            id: `node-${i}`,
+            type: "node" as const,
+            label: node.name,
+            value: node.name,
+            state: "unvisited" as const,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            metadata: { name: node.name },
+        }));
+        yield {
+            stepNumber: 0,
+            entities,
+            edges: [],
+            description: `Input has ${n} nodes; the exact 2^n state search is capped at ${MAX_NODES}, so the attractors are undecided.`,
+            codeLineNumber: 0,
+            layout: "graph",
+            meta: { nodes: n, states: "undecided", capped: true },
+        };
+        return;
+    }
+
     const bitsOf = (state: number): string =>
         nodes.map((_, i) => ((state >> i) & 1).toString()).join("");
 

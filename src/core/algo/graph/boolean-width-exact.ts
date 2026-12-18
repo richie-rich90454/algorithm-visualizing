@@ -39,6 +39,8 @@ const FALLBACK: Array<[string, string]> = [
     ["E", "A"],
 ];
 
+const MAX_VERTICES = 7;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as Input | null) ?? {};
     const rawEdges = Array.isArray(task.edges) && task.edges.length > 0 ? task.edges : FALLBACK;
@@ -91,7 +93,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             used[v] = false;
         }
     };
-    permute();
+    if (n <= MAX_VERTICES) permute();
 
     const prefixNames = (prefix: number[]): string => prefix.map((v) => labels[v]).join(",");
 
@@ -124,6 +126,17 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     let bestWidth = n;
     let bestOrder: number[] = orderings[0] ?? [];
+    // shortcut: all V! orderings are enumerated, so the search is factorial.
+    if (n > MAX_VERTICES) {
+        yield snap(
+            `Input has ${n} vertices; the exact permutation search is capped at ${MAX_VERTICES}, so the boolean-width is undecided.`,
+            0,
+            [],
+            0,
+            { best: "undecided", capped: true },
+        );
+        return;
+    }
     yield snap(
         `Boolean-width of ${n} vertex(s): minimize over orderings the largest prefix dimension.`,
         0,

@@ -150,6 +150,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let currentColor: number[] = [];
     let targetVertex: number | null = null;
     let leaves = 0;
+    let capped = false;
+    const MAX_LEAVES = 20000;
 
     const snap = (
         description: string,
@@ -219,6 +221,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     step += 1;
 
     function* search(coloring: number[]): Generator<VisualFrame, void, unknown> {
+        // shortcut: the individualization tree can have n! leaves.
+        if (leaves >= MAX_LEAVES) {
+            capped = true;
+            return;
+        }
         currentColor = coloring;
         targetVertex = null;
         yield snap(
@@ -306,9 +313,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     currentColor = Array.from({ length: n }, (_, v) => v);
     targetVertex = null;
     yield snap(
-        `Canonical order ${bestOrder.join(" < ")} gives the smallest certificate ${best}.`,
+        capped
+            ? `Search capped after ${leaves} leaves: the canonical form is undecided.`
+            : `Canonical order ${bestOrder.join(" < ")} gives the smallest certificate ${best}.`,
         6,
-        { best: best ?? "", order: bestOrder, leaves, canonical: true },
+        {
+            best: capped ? "undecided" : (best ?? ""),
+            order: bestOrder,
+            leaves,
+            canonical: !capped,
+        },
     );
 }
 

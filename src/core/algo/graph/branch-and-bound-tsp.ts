@@ -28,6 +28,8 @@ import type { AlgorithmModule, VisualEdge, VisualEntity, VisualFrame } from "@/t
 
 type Point = [number, number];
 
+const MAX_CITIES = 8;
+
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as { points?: Point[] } | null) ?? {};
     const raw = Array.isArray(task.points) ? task.points : [];
@@ -138,6 +140,24 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let bestOrder: number[] = [];
     let explored = 0;
     let pruned = 0;
+
+    // shortcut: the search is n! in the worst case.
+    if (n > MAX_CITIES) {
+        const capped = snap(
+            `Input has ${n} cities; the exact search is capped at ${MAX_CITIES}, so the optimal tour is undecided.`,
+            0,
+            points.map((_p, i) => i),
+            0,
+            [],
+            Infinity,
+            0,
+            0,
+        );
+        capped.meta.capped = true;
+        capped.meta.bestLength = "undecided";
+        yield capped;
+        return;
+    }
 
     /** Lower bound: MST on current plus unvisited cities, plus cheapest return. */
     const lowerBound = (current: number, unvisited: number[]): number => {

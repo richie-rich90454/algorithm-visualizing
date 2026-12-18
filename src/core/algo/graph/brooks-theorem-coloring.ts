@@ -109,6 +109,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     });
     step += 1;
 
+    if (n === 0) {
+        yield snapshot("Empty graph – nothing to color.", 0, new Map(), {
+            delta: 0,
+            vertices: 0,
+            colorsUsed: 0,
+        });
+        return;
+    }
+
     const connected = (() => {
         if (n === 0) return true;
         const seen = new Set<string>([labels[0] as string]);
