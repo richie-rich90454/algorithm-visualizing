@@ -6,40 +6,12 @@
  */
 import type { AlgorithmModule, EntityState, VisualEntity, VisualFrame } from "@/types";
 
-function cell(r: number, c: number, label: string, state: EntityState = "idle"): VisualEntity {
-    return {
-        id: `cell-${r}-${c}`,
-        type: "cell",
-        label,
-        value: 0,
-        state,
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        metadata: { row: r, col: c },
-    } as unknown as VisualEntity;
-}
-function grid(dp: number[][], done: number, hi: Array<[number, number]> = []): VisualEntity[] {
-    const out: VisualEntity[] = [];
-    const hs = new Map(hi.map(([r, c]) => [`${r},${c}`, true]));
-    for (let r = 0; r < dp.length; r += 1)
-        for (let c = 0; c < (dp[r] as number[]).length; c += 1)
-            out.push(
-                cell(
-                    r,
-                    c,
-                    String((dp[r] as number[])[c]),
-                    hs.has(`${r},${c}`) ? "comparing" : r + c <= done ? "sorted" : "idle",
-                ),
-            );
-    return out;
-}
-
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const t = (input as { a?: string; b?: string } | null) ?? {};
-    const a = t.a ?? "abcab",
-        b = t.b ?? "acbab";
+    const a = t.a ?? "abcab";
+    const b = t.b ?? "acbab";
+    const N = a.length;
+    const M = b.length;
     let step = 0;
     const F = (
         entities: VisualEntity[],
@@ -55,55 +27,159 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         layout: "grid",
         meta: { comparisons: 0, matches: [], ...meta },
     });
-    const N = a.length,
-        M = b.length;
-    const dp: number[][] = Array.from({ length: N + 1 }, (_, i) => new Array(M + 1).fill(0));
-    for (let i = 1; i <= N; i += 1) (dp[i] as number[])[0] = i;
-    for (let j = 1; j <= M; j += 1) (dp[0] as number[])[j] = j;
-    for (let i = 1; i <= N; i += 1)
-        for (let j = 1; j <= M; j += 1)
-            (dp[i] as number[])[j] =
-                a[i - 1] === b[j - 1]
-                    ? ((dp[i - 1] as number[])[j - 1] as number)
-                    : Math.min(
-                          (dp[i - 1] as number[])[j] as number,
-                          (dp[i] as number[])[j - 1] as number,
-                      ) + 1;
-    const dist = (dp[N] as number[])[M] as number;
-    yield F(grid(dp, -1), `Myers O(ND) diff "${a}" → "${b}".`, 0);
-    step += 1;
-    yield F(grid(dp, 1), 'D=0 diagonal: snake while chars "a" equal.', 1);
-    step += 1;
-    yield F(grid(dp, 2, [[1, 1]]), "Greedy furthest-x per diagonal k=1.", 2);
-    step += 1;
-    let i = N,
-        j = M;
-    const path: Array<[number, number]> = [[i, j]];
-    const ops: string[] = [];
-    while (i > 0 || j > 0) {
-        if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
-            i -= 1;
-            j -= 1;
-            ops.unshift(`keep ${a[i]}`);
-        } else if (
-            j > 0 &&
-            (i === 0 ||
-                ((dp[i] as number[])[j - 1] as number) <= ((dp[i - 1] as number[])[j] as number))
-        ) {
-            j -= 1;
-            ops.unshift(`+${b[j]}`);
-        } else {
-            i -= 1;
-            ops.unshift(`-${a[i]}`);
+    const grid = (
+        frontier: Map<number, [number, number]>,
+        snake: Array<[number, number]> = [],
+        path: Set<string> = new Set(),
+    ): VisualEntity[] => {
+        const snakeSet = new Set(snake.map(([r, c]) => `${r},${c}`));
+        const front = new Map([...frontier].map(([k, [r, c]]) => [`${r},${c}`, k]));
+        const out: VisualEntity[] = [];
+        for (let r = 0; r <= N; r += 1) {
+            for (let c = 0; c <= M; c += 1) {
+                const key = `${r},${c}`;
+                const k = front.get(key);
+                const isSnake = snakeSet.has(key);
+                const isPath = path.has(key);
+                const state: EntityState = isPath
+                    ? "sorted"
+                    : isSnake
+                      ? "path"
+                      : k !== undefined
+                        ? "comparing"
+                        : "idle";
+                out.push({
+                    id: `cell-${r}-${c}`,
+                    type: "cell",
+                    label: k !== undefined ? `k${k}` : isSnake ? "S" : isPath ? "•" : ".",
+                    value: r + c,
+                    state,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    metadata: { row: r, col: c },
+                });
+            }
         }
-        path.push([i, j]);
+        return out;
+    };
+
+    yield F(grid(new Map()), `Myers O(ND) diff "${a}" → "${b}".`, 0);
+    step += 1;
+
+    const v = new Map<number, number>();
+    v.set(1, 0);
+    const trace: Array<Map<number, number>> = [];
+    let D = 0;
+    let frameCap = 160;
+    outer: for (let d = 0; d <= N + M; d += 1) {
+        trace.push(new Map(v));
+        if (frameCap > 0) {
+            yield F(
+                grid(new Map()),
+                `Increase edit distance to D=${d}, expanding the frontier.`,
+                3,
+                {
+                    d,
+                },
+            );
+            step += 1;
+            frameCap -= 1;
+        }
+        const frontierNow = new Map<number, [number, number]>();
+        for (let k = -d; k <= d; k += 2) {
+            let x: number;
+            if (
+                k === -d ||
+                (k !== d && (v.get(k - 1) ?? -Infinity) < (v.get(k + 1) ?? -Infinity))
+            ) {
+                x = v.get(k + 1) ?? 0;
+            } else {
+                x = (v.get(k - 1) ?? 0) + 1;
+            }
+            let y = x - k;
+            const snake: Array<[number, number]> = [];
+            while (x < N && y < M && a[x] === b[y]) {
+                snake.push([x, y]);
+                x += 1;
+                y += 1;
+            }
+            if (snake.length > 0) {
+                snake.push([x, y]);
+            }
+            v.set(k, x);
+            frontierNow.set(k, [x, y]);
+            if (frameCap > 0) {
+                if (snake.length > 0) {
+                    yield F(
+                        grid(frontierNow, snake),
+                        `Extend the snake on k=${k}: "${a.slice(snake[0]![0], x)}" matches.`,
+                        1,
+                        { k, x, y },
+                    );
+                    step += 1;
+                    frameCap -= 1;
+                }
+                if (frameCap > 0) {
+                    yield F(
+                        grid(frontierNow),
+                        `Record furthest x=${x} on diagonal k=${k} (y=${y}).`,
+                        2,
+                        { k, x, y },
+                    );
+                    step += 1;
+                    frameCap -= 1;
+                }
+            }
+            if (x >= N && y >= M) {
+                D = d;
+                break outer;
+            }
+        }
     }
-    yield F(grid(dp, 999, path), `Shortest script (d=${dist}): ${ops.join(" ")}.`, 3, {
-        dist,
+
+    let x = N;
+    let y = M;
+    const pathSet = new Set<string>([`${x},${y}`]);
+    const ops: string[] = [];
+    for (let d = D; d > 0; d -= 1) {
+        const prev = trace[d]!;
+        const k = x - y;
+        const prevK =
+            k === -d || (k !== d && (prev.get(k - 1) ?? -Infinity) < (prev.get(k + 1) ?? -Infinity))
+                ? k + 1
+                : k - 1;
+        const prevX = prev.get(prevK) ?? 0;
+        const prevY = prevX - prevK;
+        while (x > prevX && y > prevY) {
+            x -= 1;
+            y -= 1;
+            ops.unshift(`keep ${a[x]}`);
+            pathSet.add(`${x},${y}`);
+        }
+        if (x === prevX) {
+            y -= 1;
+            ops.unshift(`+${b[y]}`);
+        } else {
+            x -= 1;
+            ops.unshift(`-${a[x]}`);
+        }
+        pathSet.add(`${x},${y}`);
+    }
+    while (x > 0 && y > 0) {
+        x -= 1;
+        y -= 1;
+        ops.unshift(`keep ${a[x]}`);
+        pathSet.add(`${x},${y}`);
+    }
+
+    yield F(grid(new Map(), [], pathSet), `Shortest script (D=${D}): ${ops.join(" ")}.`, 4, {
+        dist: D,
         ops,
     });
     step += 1;
-    yield F(grid(dp, 999, path), `Done, edit distance ${dist}.`, 4, { dist, ops });
+    yield F(grid(new Map(), [], pathSet), `Done, edit distance ${D}.`, 4, { dist: D, ops });
 }
 
 const module: AlgorithmModule = {

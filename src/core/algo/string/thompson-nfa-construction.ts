@@ -183,7 +183,7 @@ function buildNfa(root: RegexNode): { nfa: Nfa; events: BuildEvent[] } {
                 addEps(s, e);
                 addEps(frag.end, frag.start);
                 addEps(frag.end, e);
-                record(3, `Kleene star: wrap the fragment in a loop between ${s} and ${e}.`, s, e);
+                record(2, `Kleene star: wrap the fragment in a loop between ${s} and ${e}.`, s, e);
                 return { start: s, end: e };
             }
             case "plus": {
@@ -192,7 +192,7 @@ function buildNfa(root: RegexNode): { nfa: Nfa; events: BuildEvent[] } {
                 addEps(frag.end, frag.start);
                 addEps(frag.end, e);
                 record(
-                    3,
+                    2,
                     `One or more: loop the fragment back on itself and exit at ${e}.`,
                     frag.start,
                     e,
@@ -206,7 +206,7 @@ function buildNfa(root: RegexNode): { nfa: Nfa; events: BuildEvent[] } {
                 addEps(s, frag.start);
                 addEps(s, e);
                 addEps(frag.end, e);
-                record(3, `Optional: allow skipping the fragment between ${s} and ${e}.`, s, e);
+                record(2, `Optional: allow skipping the fragment between ${s} and ${e}.`, s, e);
                 return { start: s, end: e };
             }
         }
@@ -269,7 +269,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield F(
         cells,
         `Complete NFA: ${nfa.size} states, ${finalEdges.length} edges, start ${nfa.start}, accept ${nfa.accept}.`,
-        4,
+        3,
         {
             states: nfa.size,
             edges: finalEdges.length,
@@ -281,7 +281,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield F(
         cells,
         `Accept state ${nfa.accept} is reached on exactly the strings that match "${re}".`,
-        5,
+        4,
         {
             states: nfa.size,
             start: nfa.start,
@@ -324,10 +324,9 @@ const module: AlgorithmModule = {
     pseudocode: [
         "create fragment with start and accept states",
         "add epsilon branches for alternation choice",
-        "concatenate fragments linking accept to start",
-        "wrap fragment with epsilon loop for star",
+        "concatenate fragments linking accept to start, and wrap with an epsilon loop for star, plus, or optional",
         "assign unique numbers to all NFA states",
-        "connect transitions preserving regex order; report complete NFA state graph",
+        "report the complete NFA state graph and its accept state",
     ],
 };
 

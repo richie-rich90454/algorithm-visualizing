@@ -19,4 +19,21 @@ describe("ShortestPathInPolygonFunnel", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+
+    it("bends around the reflex vertex instead of returning the blocked segment", () => {
+        const polygon: Array<[number, number]> = [
+            [0, 0],
+            [4, 0],
+            [4, 4],
+            [2, 4],
+            [2, 2],
+            [0, 2],
+        ];
+        const start: [number, number] = [0.5, 0.5];
+        const goal: [number, number] = [2.5, 3.5];
+        const frames = [...mod.run({ polygon, start, goal })];
+        const meta = frames[frames.length - 1]?.meta as { path: string[]; length: number };
+        expect(meta.path).toEqual(["0.5,0.5", "2,2", "2.5,3.5"]);
+        expect(meta.length).toBeCloseTo(Math.hypot(1.5, 1.5) + Math.hypot(0.5, 1.5), 9);
+    });
 });
