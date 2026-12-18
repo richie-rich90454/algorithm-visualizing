@@ -10,9 +10,9 @@
  * subtrees:
  *
  *   - two leaves agree with score 1 when their labels match;
- *   - a leaf against an internal node takes the better of its two children;
- *   - two internal nodes try matching their children in both possible orders
- *     and also allow dropping one whole child subtree.
+ *   - a leaf against an internal node takes the better of its children;
+ *   - two internal nodes match their children with a maximum-weight
+ *     bipartite matching and may also drop a whole child subtree.
  *
  * The root score is the size of a MAST, and backtracking recovers the leaves.
  *
@@ -60,7 +60,6 @@ interface Prepared {
     postorder: string[];
 }
 
-/** Binarize any node with more than two children by a right comb. */
 function prepare(shape: TreeShape): Prepared {
     const ids = (shape.ids ?? []).map(String);
     const present = new Set(ids);
@@ -78,38 +77,99 @@ function prepare(shape: TreeShape): Prepared {
         }
     }
 
-    for (const id of [...ids]) {
-        const list = children.get(id) ?? [];
-        if (list.length <= 2) continue;
-        let right = list[list.length - 1] ?? "";
-        for (let k = list.length - 2; k >= 1; k -= 1) {
-            const synthetic = `${id}~${k}`;
-            ids.push(synthetic);
-            children.set(synthetic, [list[k] ?? "", right]);
-            parent.set(list[k] ?? "", synthetic);
-            parent.set(right, synthetic);
-            parent.set(synthetic, id);
-            right = synthetic;
-        }
-        children.set(id, [list[0] ?? "", right]);
-        parent.set(list[0] ?? "", id);
-        parent.set(right, id);
-    }
-
     const roots = ids.filter((id) => (parent.get(id) ?? null) === null);
     const postorder: string[] = [];
+    const seen = new Set<string>();
     const visit = (id: string): void => {
+        if (seen.has(id)) return;
+        seen.add(id);
         for (const kid of children.get(id) ?? []) visit(kid);
         postorder.push(id);
     };
     for (const root of roots) visit(root);
+    for (const id of ids) visit(id);
     return { ids, parent, children, roots, postorder };
 }
 
 type Choice =
     | { kind: "match"; u: string }
     | { kind: "one"; u: string; v: string }
-    | { kind: "pair"; u1: string; v1: string; u2: string; v2: string };
+    | { kind: "multi"; pairs: Array<[string, string]> };
+
+interface Matching {
+    total: number;
+    pairs: Array<[string, string]>;
+}
+
+/** Maximum-weight bipartite matching by subset DP over the smaller side. */
+function maximumChildMatch(
+    left: string[],
+    right: string[],
+    score: (a: string, b: string) => number,
+): Matching {
+    if (left.length === 0 || right.length === 0) return { total: 0, pairs: [] };
+    const swap = left.length > right.length;
+    const small = swap ? right : left;
+    const big = swap ? left : right;
+    const m = small.length;
+    // shortcut: 2^m grows fast, so stars wider than this are matched greedily
+    const MAX_MATCH_CHILDREN = 12;
+    const pairs: Array<[string, string]> = [];
+    if (m > MAX_MATCH_CHILDREN) {
+        const free = [...big];
+        for (const child of small) {
+            let pick = -1;
+            for (let i = 0; i < free.length; i += 1) {
+                if (
+                    pick === -1 ||
+                    score(child, free[i] as string) > score(child, free[pick] as string)
+                ) {
+                    pick = i;
+                }
+            }
+            if (pick === -1) break;
+            const other = free.splice(pick, 1)[0] as string;
+            pairs.push(swap ? [other, child] : [child, other]);
+        }
+        return { total: pairs.reduce((sum, [a, b]) => sum + score(a, b), 0), pairs };
+    }
+    const size = 1 << m;
+    let table = new Array<number>(size).fill(Number.NEGATIVE_INFINITY);
+    table[0] = 0;
+    const choices: Array<Map<number, number>> = [];
+    for (const other of big) {
+        const next = table.slice();
+        const choice = new Map<number, number>();
+        for (let mask = 0; mask < size; mask += 1) {
+            if (table[mask] === Number.NEGATIVE_INFINITY) continue;
+            for (let i = 0; i < m; i += 1) {
+                if ((mask & (1 << i)) !== 0) continue;
+                const nextMask = mask | (1 << i);
+                const candidate = (table[mask] as number) + score(small[i] as string, other);
+                if (candidate > (next[nextMask] as number)) {
+                    next[nextMask] = candidate;
+                    choice.set(nextMask, i);
+                }
+            }
+        }
+        choices.push(choice);
+        table = next;
+    }
+    let bestMask = 0;
+    for (let mask = 0; mask < size; mask += 1) {
+        if ((table[mask] as number) > (table[bestMask] as number)) bestMask = mask;
+    }
+    let mask = bestMask;
+    for (let bi = big.length - 1; bi >= 0; bi -= 1) {
+        const chosen = choices[bi]?.get(mask);
+        if (chosen === undefined) continue;
+        const smallNode = small[chosen] as string;
+        const bigNode = big[bi] as string;
+        pairs.push(swap ? [bigNode, smallNode] : [smallNode, bigNode]);
+        mask ^= 1 << chosen;
+    }
+    return { total: table[bestMask] as number, pairs };
+}
 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task = (input as MastInput | null) ?? {};
@@ -220,31 +280,29 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 detail = `leaf ${v} descends into one child of ${u}`;
             } else {
                 line = 4;
-                const uL = uk[0] ?? "";
-                const uR = uk[1] ?? "";
-                const vL = vk[0] ?? "";
-                const vR = vk[1] ?? "";
-                const options: Array<{ value: number; choice: Choice; text: string }> = [
-                    { value: score(uL, v), choice: { kind: "one", u: uL, v }, text: `drop right child of ${u}` },
-                    { value: score(uR, v), choice: { kind: "one", u: uR, v }, text: `drop left child of ${u}` },
-                    { value: score(u, vL), choice: { kind: "one", u, v: vL }, text: `drop right child of ${v}` },
-                    { value: score(u, vR), choice: { kind: "one", u, v: vR }, text: `drop left child of ${v}` },
-                    {
-                        value: score(uL, vL) + score(uR, vR),
-                        choice: { kind: "pair", u1: uL, v1: vL, u2: uR, v2: vR },
-                        text: `${uL} with ${vL} and ${uR} with ${vR}`,
-                    },
-                    {
-                        value: score(uL, vR) + score(uR, vL),
-                        choice: { kind: "pair", u1: uL, v1: vR, u2: uR, v2: vL },
-                        text: `${uL} with ${vR} and ${uR} with ${vL}`,
-                    },
-                ];
-                for (const option of options) {
-                    if (option.value > best) {
-                        best = option.value;
-                        choice = option.choice;
-                        detail = option.text;
+                // Matching a child of u with a child of v is optional, and any
+                // subset can be paired, so the best such choice is a maximum
+                // weight bipartite matching over the children's table entries.
+                const matching = maximumChildMatch(uk, vk, score);
+                best = matching.total;
+                if (matching.pairs.length > 0) {
+                    choice = { kind: "multi", pairs: matching.pairs };
+                    detail = matching.pairs.map(([x, y]) => `${x} with ${y}`).join(" and ");
+                }
+                for (const kid of uk) {
+                    const candidate = score(kid, v);
+                    if (candidate > best) {
+                        best = candidate;
+                        choice = { kind: "one", u: kid, v };
+                        detail = `drop the siblings of ${kid} in ${u}`;
+                    }
+                }
+                for (const kid of vk) {
+                    const candidate = score(u, kid);
+                    if (candidate > best) {
+                        best = candidate;
+                        choice = { kind: "one", u, v: kid };
+                        detail = `drop the siblings of ${kid} in ${v}`;
                     }
                 }
             }
@@ -280,8 +338,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         } else if (choice.kind === "one") {
             walk(choice.u, choice.v);
         } else {
-            walk(choice.u1, choice.v1);
-            walk(choice.u2, choice.v2);
+            for (const [x, y] of choice.pairs) walk(x, y);
         }
     };
     if (first.ids.length > 0 && second.ids.length > 0) walk(root1, root2);
@@ -304,11 +361,11 @@ const module: AlgorithmModule = {
     visualType: "tree",
     run,
     pseudocode: [
-        "read both rooted binary trees",
+        "read both rooted trees",
         "order nodes by postorder in each tree",
         "for a leaf pair, score 1 when labels agree",
         "for a leaf against an internal node, try both children",
-        "for two internal nodes, try every pairing of children",
+        "for two internal nodes, match children for maximum total score",
         "keep the best score and remember the choice",
         "return the agreed leaf set of the best subtree",
     ],

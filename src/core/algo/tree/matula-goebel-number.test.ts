@@ -86,10 +86,7 @@ function canonical(tree: TreeShape): string {
         const kids = (children.get(id) ?? []).map(shape).sort();
         return kids.length === 0 ? "L" : `(${kids.join("")})`;
     };
-    return rootsOf(tree)
-        .map(shape)
-        .sort()
-        .join("");
+    return rootsOf(tree).map(shape).sort().join("");
 }
 
 /** Factor a Matula-Goebel number back into its canonical tree string. */
@@ -133,6 +130,13 @@ describe("Matula-Goebel Tree Encoding", () => {
         const path = { parentMap: { B: "A", C: "B", D: "C" }, ids: ["A", "B", "C", "D"] };
         values.push(oracleMG(path).toString());
         expect(new Set(values).size).toBe(values.length);
+    });
+
+    it("multiplies the root encodings when the input is a forest", () => {
+        const tree: TreeShape = { parentMap: { C: "B" }, ids: ["A", "B", "C"] };
+        const frames = [...mod.run(tree)];
+        checkFrames(frames, false);
+        expect(BigInt(String(frames[frames.length - 1]?.meta["mg"]))).toBe(oracleMG(tree));
     });
 
     it("handles empty input without throwing", () => {

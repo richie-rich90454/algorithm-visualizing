@@ -92,6 +92,10 @@ const CASES: Array<{ first: TreeShape; second: TreeShape }> = [
         first: { parentMap: { X: "R", A: "X", B: "X" }, ids: ["R", "X", "A", "B"] },
         second: { parentMap: { Y: "R", A: "Y", B: "Y" }, ids: ["R", "Y", "A", "B"] },
     },
+    {
+        first: { parentMap: { X: "R", Y: "R", Z: "R" }, ids: ["R", "X", "Y", "Z"] },
+        second: { parentMap: { Z: "R", X: "R", Y: "R" }, ids: ["R", "Z", "X", "Y"] },
+    },
 ];
 
 describe("Maximum Agreement Subtree", () => {

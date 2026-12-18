@@ -201,11 +201,16 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const root = roots[0] ?? ids[0] ?? "";
+    // A forest has several roots and its encoding is the product of theirs.
+    const encoded =
+        roots.length > 0
+            ? roots.reduce((total, id) => total * (mg.get(id) ?? 1n), 1n)
+            : (mg.get(root) ?? 1n);
     for (const id of ids) state.set(id, "sorted");
     yield emit(
-        `Root ${root} encodes the whole tree as ${mg.get(root)?.toString() ?? "1"}${capped ? " (prime table capped)" : ""}.`,
+        `${roots.length > 1 ? `Forest with roots ${roots.join(", ")}` : `Root ${root}`} encodes the whole tree as ${encoded.toString()}${capped ? " (prime table capped)" : ""}.`,
         6,
-        { root, mg: mg.get(root)?.toString() ?? "1", capped },
+        { root, mg: encoded.toString(), capped },
     );
 }
 

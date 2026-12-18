@@ -67,7 +67,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const adj = new Map<string, Set<string>>();
     for (const id of ids) adj.set(id, new Set());
     for (const [c, p] of pm)
-        if (p) {
+        if (p && adj.has(c) && adj.has(p)) {
             adj.get(c)!.add(p);
             adj.get(p)!.add(c);
         }
@@ -81,25 +81,38 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     );
     step += 1;
     for (let k = 0; k < ids.length - 2; k += 1) {
-        const leaf = [...alive].sort().find((v) => adj.get(v)!.size === 1)!;
+        const leaf = [...alive].sort().find((v) => adj.get(v)!.size === 1);
+        if (leaf === undefined) {
+            yield frame(
+                "No leaf remains – the input is not a tree; stopping.",
+                3,
+                { code: [...code] },
+                alive,
+            );
+            return;
+        }
         const nb = [...adj.get(leaf)!][0]!;
-        yield frame(`Smallest leaf is ${leaf} (degree one).`, 1, { code: [...code] }, alive);
-        step += 1;
+        const show = step <= 12;
+        if (show) {
+            yield frame(`Smallest leaf is ${leaf} (degree one).`, 1, { code: [...code] }, alive);
+            step += 1;
+        }
         code.push(nb);
         for (const id of ids) st.set(id, alive.has(id) ? "idle" : "visited");
         st.set(leaf, "comparing");
-        yield frame(
-            `Step ${k + 1}: leaf ${leaf} → record neighbor ${nb}; code=[${code.join(",")}].`,
-            2,
-            { code: [...code] },
-            alive,
-        );
-        step += 1;
+        if (show) {
+            yield frame(
+                `Step ${k + 1}: leaf ${leaf} → record neighbor ${nb}; code=[${code.join(",")}].`,
+                2,
+                { code: [...code] },
+                alive,
+            );
+            step += 1;
+        }
         adj.get(nb)!.delete(leaf);
         adj.get(leaf)!.clear();
         alive.delete(leaf);
         st.set(leaf, "visited");
-        if (step > 12) break;
     }
     for (const id of alive) st.set(id, "sorted");
     yield frame("Two nodes remain – stripping is complete.", 3, { code: [...code] }, alive);
@@ -108,24 +121,28 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 }
 const module: AlgorithmModule = {
     education: {
-        "intuition": "Prufer encoding converts a labeled tree into a sequence of n-2 numbers. It repeatedly removes the smallest leaf, records that leaf's neighbor, and deletes the leaf, continuing until only two vertices remain.",
-        "invariants": [
+        intuition:
+            "Prufer encoding converts a labeled tree into a sequence of n-2 numbers. It repeatedly removes the smallest leaf, records that leaf's neighbor, and deletes the leaf, continuing until only two vertices remain.",
+        invariants: [
             "The removed vertex is always a leaf at the time of removal.",
             "Each recorded value is the neighbor of the removed leaf.",
-            "After n-2 removals exactly two vertices are left and the code length is n-2."
+            "After n-2 removals exactly two vertices are left and the code length is n-2.",
         ],
-        "correctness": "Choosing the smallest leaf is a deterministic rule that any decoding process can reverse, because the decoder finds precisely that leaf as the smallest label absent from the remaining code. Recording its neighbor preserves the edge that is lost when the leaf is removed. Repeating until two vertices remain removes all information except the final edge, which is implicit, so the code determines the tree uniquely and decoding restores it.",
-        "complexityRationale": "Finding the smallest leaf at each step scans the label set, costing O(n^2) in this simple implementation, with O(n) space for the tree and code. A priority queue improves this to O(n log n).",
-        "uses": [
+        correctness:
+            "Choosing the smallest leaf is a deterministic rule that any decoding process can reverse, because the decoder finds precisely that leaf as the smallest label absent from the remaining code. Recording its neighbor preserves the edge that is lost when the leaf is removed. Repeating until two vertices remain removes all information except the final edge, which is implicit, so the code determines the tree uniquely and decoding restores it.",
+        complexityRationale:
+            "Finding the smallest leaf at each step scans the label set, costing O(n^2) in this simple implementation, with O(n) space for the tree and code. A priority queue improves this to O(n log n).",
+        uses: [
             "Canonical representation of labeled trees",
             "Counting trees with Cayley's formula n^(n-2)",
-            "Generating random labeled trees for testing"
+            "Generating random labeled trees for testing",
         ],
-        "references": [
+        references: [
             "Prufer, Neuer Beweis eines Satzes ueber Permutationen, Archiv der Mathematik und Physik 27 (1918)",
-            "Stanley, Enumerative Combinatorics, Volume 2, Section 5.5"
+            "Stanley, Enumerative Combinatorics, Volume 2, Section 5.5",
         ],
-        "workedExample": "Tree edges (1,2), (2,3), (3,4): the smallest leaf is 1, whose neighbor is 2, so record 2. Next the smallest leaf is 4, whose neighbor is 3, so record 3. With 2 and 3 left, the Prufer code is [2,3]."
+        workedExample:
+            "Tree edges (1,2), (2,3), (3,4): the smallest leaf is 1, whose neighbor is 2, so record 2. Next the smallest leaf is 4, whose neighbor is 3, so record 3. With 2 and 3 left, the Prufer code is [2,3].",
     },
 
     id: "prufer-encode",

@@ -20,4 +20,12 @@ describe("PruferEncode", () => {
         const final = [...mod.run(mod.defaultInput)].at(-1)!;
         expect(final.meta["code"]).toEqual(["1", "3"]);
     });
+    it("encodes a long path completely instead of truncating at the frame cap", () => {
+        const ids = Array.from({ length: 16 }, (_, i) => String.fromCharCode(97 + i));
+        const parentMap: Record<string, string | null> = {};
+        for (let i = 1; i < ids.length; i += 1) parentMap[ids[i]!] = ids[i - 1]!;
+        const final = [...mod.run({ parentMap, ids })].at(-1)!;
+        // The Prufer code of the path a-b-...-p is [b, c, ..., o].
+        expect(final.meta["code"]).toEqual(ids.slice(1, -1));
+    });
 });
