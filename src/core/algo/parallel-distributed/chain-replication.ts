@@ -58,9 +58,8 @@ export function simulateChainReplication(
     writes.forEach((write, k) => {
         if (hasFailure && k >= failAfter) {
             traversed.push(Array.from({ length: failIndex + 1 }, (_, i) => i));
-        } else if (hasFailure) {
-            traversed.push(newChain.map((_, i) => i));
         } else {
+            // Before the failure (or with none) the write crosses every server.
             traversed.push(Array.from({ length: n }, (_, i) => i));
         }
         if (!hasFailure || k < failAfter) committed.push(write);

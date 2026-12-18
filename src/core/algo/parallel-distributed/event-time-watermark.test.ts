@@ -38,10 +38,11 @@ function reference(events: StreamEvent[], ws: number, lateness: number) {
         }
         maxTs = Math.max(maxTs, e.timestamp);
         wm = Math.max(wm, maxTs - lateness);
-        const end = Math.ceil(e.timestamp / ws) * ws;
+        const start = Math.floor(e.timestamp / ws) * ws;
+        const end = start + ws;
         let w = windows.get(end);
         if (!w) {
-            w = { start: end - ws, end, count: 0, sum: 0 };
+            w = { start, end, count: 0, sum: 0 };
             windows.set(end, w);
         }
         w.count += 1;
@@ -106,7 +107,7 @@ describe("Event-Time Watermark", () => {
         const frames = [...mod.run({ events, windowSize: 100, allowedLateness: 0 })];
         const finalMeta = frames[frames.length - 1]?.meta;
         expect(finalMeta["lateCount"]).toBe(2);
-        expect(finalMeta["fired"]).toContain("[0,100) count=1 sum=1");
+        expect(finalMeta["fired"]).toContain("[100,200) count=1 sum=1");
     });
 
     it("terminates cleanly", () => {

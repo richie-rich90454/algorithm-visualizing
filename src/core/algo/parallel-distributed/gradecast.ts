@@ -52,7 +52,8 @@ function makeCells(
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const task =
         (input as { inputs?: number[]; faults?: number; byzantineValue?: number } | null) ?? {};
-    const inputs: number[] = task.inputs ?? [1, 1, 1, 1];
+    const inputs: number[] =
+        Array.isArray(task.inputs) && task.inputs.length > 0 ? task.inputs : [1, 1, 1, 1];
     const n = inputs.length;
     const f = Math.max(0, Math.min(n, Math.floor(Number(task.faults ?? 0))));
     const byzantineValue = Number(task.byzantineValue ?? 0);

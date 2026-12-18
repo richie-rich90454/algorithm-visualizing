@@ -123,7 +123,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         stepNumber: step,
         entities: makeEntities(accounts, commands, readModel, accepted, -1, null),
         edges: [],
-        description: `CQRS initialized with ${accounts.length} account(s) and ${commands.length} command(s); write state and read model both start at zero.`,
+        description: `CQRS initialized with ${accounts.length} account(s) and ${commands.length} command(s); write state and read model both start at ${JSON.stringify(Object.fromEntries(writeState))}.`,
         codeLineNumber: 0,
         layout: "grid",
         meta: {

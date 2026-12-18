@@ -154,6 +154,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 registers[target] = { ...left };
             }
             merges += 1;
+            // After a merge registers[index] holds the winning register of the pair.
+            const shown = registers[index]!;
             yield {
                 stepNumber: step,
                 entities: makeCells(registers, target, "active"),
@@ -164,9 +166,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
                 meta: {
                     rows: 1,
                     cols: replicas,
-                    value: left.value,
-                    timestamp: left.counter,
-                    replicaId: left.replicaId,
+                    value: shown.value,
+                    timestamp: shown.counter,
+                    replicaId: shown.replicaId,
                     converged: false,
                     merges,
                 },

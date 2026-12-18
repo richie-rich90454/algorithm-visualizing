@@ -161,10 +161,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         }
         watermark = Math.max(watermark, maxEventTime - allowedLateness);
 
-        const end = Math.ceil(event.timestamp / windowSize) * windowSize;
+        const start = Math.floor(event.timestamp / windowSize) * windowSize;
+        const end = start + windowSize;
         let window = windows.get(end);
         if (!window) {
-            window = { start: end - windowSize, end, count: 0, sum: 0 };
+            window = { start, end, count: 0, sum: 0 };
             windows.set(end, window);
         }
         window.count += 1;

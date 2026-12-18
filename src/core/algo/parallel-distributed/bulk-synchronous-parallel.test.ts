@@ -35,6 +35,12 @@ describe("Bulk Synchronous Parallel Prefix Scan", () => {
             const result = bspPrefixScan(values, processors);
             expect(result.result).toEqual(sequentialPrefix(values));
             expect(result.result.length).toBe(n);
+            // Independent oracle: a plain running sum in the test itself.
+            let independent = 0;
+            for (let i = 0; i < values.length; i += 1) {
+                independent += values[i]!;
+                expect(result.result[i]).toBe(independent);
+            }
             expect(result.totals.length).toBe(result.chunks.length);
             expect(result.offsets.length).toBe(result.chunks.length);
 

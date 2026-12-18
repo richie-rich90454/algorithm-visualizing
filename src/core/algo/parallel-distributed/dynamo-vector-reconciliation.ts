@@ -134,7 +134,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         relationship = "concurrent";
         winner = a.timestamp >= b.timestamp ? a : b;
     }
-    const resolved = winner.vector.map((v, i) => Math.max(v, b.vector[i] ?? 0, a.vector[i] ?? 0));
+    const resolved = Array.from({ length: Math.max(a.vector.length, b.vector.length) }, (_, i) =>
+        Math.max(a.vector[i] ?? 0, b.vector[i] ?? 0),
+    );
     let frame = 0;
 
     yield {
