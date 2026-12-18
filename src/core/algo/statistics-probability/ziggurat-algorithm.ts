@@ -51,7 +51,12 @@ interface Layer {
 }
 
 /** Build the rectangle layers plus the infinite tail of the ziggurat. */
-function buildLayers(count: number): { layers: Layer[]; tailStart: number; totalArea: number } {
+function buildLayers(count: number): {
+    layers: Layer[];
+    tailStart: number;
+    totalArea: number;
+    tailArea: number;
+} {
     const tailStart = 3.5;
     const xs = new Array<number>(count + 1).fill(0);
     for (let i = 1; i <= count; i += 1) xs[i] = (tailStart * i) / count;
@@ -75,7 +80,7 @@ function buildLayers(count: number): { layers: Layer[]; tailStart: number; total
         tailArea += pdf(x) * h;
     }
     const totalArea = cumulative + tailArea;
-    return { layers, tailStart, totalArea };
+    return { layers, tailStart, totalArea, tailArea };
 }
 
 function makeEntities(values: number[], tails: boolean[], current: number): VisualEntity[] {
@@ -103,8 +108,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const layerCount =
         typeof task.layers === "number" ? Math.max(8, Math.min(128, Math.floor(task.layers))) : 64;
     const rng = makeRng(seed);
-    const { layers, tailStart, totalArea } = buildLayers(layerCount);
-    const tailProbability = (pdf(tailStart) * 1) / totalArea;
+    const { layers, tailStart, totalArea, tailArea } = buildLayers(layerCount);
+    const tailSelectionProbability = tailArea / totalArea;
 
     const values: number[] = [];
     const tails: boolean[] = [];
@@ -246,7 +251,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             mean,
             variance,
             acceptance,
-            tailProbability,
+            tailSelectionProbability,
             complete: true,
         },
     };
