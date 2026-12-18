@@ -300,7 +300,7 @@ const module: AlgorithmModule = {
             "Bert Dobbelaere, List of sorting networks, 2026",
         ],
         workedExample:
-            "On the input [13, 4, 9, 1, 16, 6, 11, 2, 15, 8, 5, 14, 3, 12, 7, 10], the first layer compares wire 0 with 13 and exchanges them, since 13 > 10. After all ten layers the wires read 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16.",
+            "On the input [13, 4, 9, 1, 16, 6, 11, 2, 15, 8, 5, 14, 3, 12, 7, 10], the first layer compares wire 0 (holding 13) with wire 13 (holding 12) and exchanges them, since 13 > 12. After all ten layers the wires read 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16.",
     },
 };
 

@@ -19,4 +19,18 @@ describe("Wiggle Sort", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("produces a wiggle arrangement (independent oracle)", () => {
+        for (const input of [mod.defaultInput, [5, 1, 4, 2, 3], [2, 2, 1, 1, 0, 9]]) {
+            const frames = [...mod.run(input)];
+            const values = frames[frames.length - 1]!.entities.map((entity) =>
+                Number(entity.value),
+            );
+            expect([...values].sort((a, b) => a - b)).toEqual([...input].sort((a, b) => a - b));
+            values.forEach((value, index) => {
+                if (index % 2 === 1)
+                    expect(value).toBeGreaterThanOrEqual(values[index - 1] as number);
+                else if (index > 0) expect(value).toBeLessThanOrEqual(values[index - 1] as number);
+            });
+        }
+    });
 });

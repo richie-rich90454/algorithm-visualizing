@@ -19,4 +19,12 @@ describe("Bose-Nelson Sorting Network", () => {
         }
         expect(frames).toBeGreaterThan(0);
     });
+    it("sorts the wires with its own network (independent oracle)", () => {
+        for (const input of [mod.defaultInput, [5, 1, 4, 2, 8, 0, 7, 3, 6], [2, 2, 1]]) {
+            const frames = [...mod.run(input)];
+            const final = frames[frames.length - 1]!;
+            const values = final.entities.map((entity) => Number(entity.value));
+            expect(values).toEqual([...input].sort((a, b) => a - b));
+        }
+    });
 });

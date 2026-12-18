@@ -138,7 +138,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(
@@ -146,7 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState])),
         ),
         edges: [],
-        description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,
+        description: `Wiggle order after ${comparisons} rank steps and ${swaps} placements: [${arr.join(", ")}].`,
         codeLineNumber: 4,
         layout: "array",
         meta: { comparisons, swaps },
@@ -188,7 +187,7 @@ const module: AlgorithmModule = {
         "rank values to split small and large halves",
         "interleave the halves into wiggle order",
         "settle any equal neighbors into sorted spots",
-        "scan wiggles into final order; done: array is sorted and ready to wiggle",
+        "scan wiggles into final order; done: array alternates low and high",
     ],
 };
 export default module;

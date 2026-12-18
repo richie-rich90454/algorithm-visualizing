@@ -72,25 +72,44 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
     let budget = 9;
     const comps: Array<[number, number]> = [];
-    const build = (lo: number, m: number): void => {
-        if (m <= 1) return;
-        const mid = Math.floor(m / 2);
-        for (let i = 0; i + mid < m; i += 1) comps.push([lo + i, lo + i + mid]);
-        build(lo, mid);
-        build(lo + mid, m - mid);
+    // Odd-even merge network: a genuine data-oblivious sorter built by
+    // recursively sorting halves and merging them with a fixed pattern.
+    const merge = (lo: number, size: number, stride: number): void => {
+        const span = 2 * stride;
+        if (span < size) {
+            merge(lo, size, span);
+            merge(lo + stride, size, span);
+            for (let i = lo + stride; i + stride < lo + size; i += span) {
+                comps.push([i, i + stride]);
+            }
+        } else {
+            comps.push([lo, lo + stride]);
+        }
     };
-    build(0, arr.length);
+    const sortRange = (lo: number, size: number): void => {
+        if (size <= 1) return;
+        const half = Math.floor(size / 2);
+        sortRange(lo, half);
+        sortRange(lo + half, size - half);
+        merge(lo, size, 1);
+    };
+    // Pad to a power of two with +Infinity wires; comparators touching the
+    // padding can be dropped because the padding is already the largest.
+    let width = 1;
+    while (width < arr.length) width *= 2;
+    sortRange(0, width);
+    const network = comps.filter(([x, y]) => x < arr.length && y < arr.length);
     yield {
         stepNumber: step,
         entities: makeBars(arr),
         edges: [],
-        description: `Bose-Nelson network built with ${comps.length} comparator(s).`,
+        description: `Recursive merge network built with ${network.length} comparator(s).`,
         codeLineNumber: 2,
         layout: "array",
         meta: { comparisons, swaps },
     };
     step += 1;
-    for (const [x, y] of comps) {
+    for (const [x, y] of network) {
         const a = arr[x] ?? 0;
         const b = arr[y] ?? 0;
         comparisons += 1;
@@ -152,7 +171,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(
@@ -169,7 +187,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 const module: AlgorithmModule = {
     education: {
         intuition:
-            "The Bose-Nelson network is a simple recursive way to build a fixed sorting network. It sorts the first half and second half of the wires, then merges them with a regular pattern of comparators chosen so every wire crosses every other once. It uses more comparators than Batcher but is easy to construct and teach.",
+            "The Bose-Nelson network is a simple recursive way to build a fixed sorting network. It sorts the first half and second half of the wires, then merges them with a regular pattern of comparators. The construction is easy to derive recursively, though the constant factor is larger than the best hand-tuned networks.",
         invariants: [
             "After the recursive calls, each half of the wires is internally sorted.",
             "Every merge comparator connects one wire from each half, so no intra-half order is disturbed.",

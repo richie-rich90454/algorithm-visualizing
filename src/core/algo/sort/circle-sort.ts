@@ -45,6 +45,14 @@ function makeBars(arr: number[], states: Map<number, EntityState> = new Map()): 
 function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     const fallback: number[] = [5, 1, 4, 2, 3];
     const arr: number[] = Array.isArray(input) ? [...(input as number[])] : [...fallback];
+    const n = arr.length;
+    // Circle sort is a power-of-two network; pad with +Infinity wires so the
+    // network is correct for every length, then display only the real wires.
+    let width = 1;
+    while (width < n) width *= 2;
+    const work: number[] = [...arr];
+    for (let i = n; i < width; i += 1) work.push(Number.POSITIVE_INFINITY);
+    const view = (): number[] => work.slice(0, n);
     let step = 0;
     let comparisons = 0;
     let swaps = 0;
@@ -79,23 +87,20 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             r = hi;
         while (l < r) {
             comparisons += 1;
-            if ((arr[l] ?? 0) > (arr[r] ?? 0)) {
-                const t = arr[l] ?? 0;
-                arr[l] = arr[r] ?? 0;
-                arr[r] = t;
+            if ((work[l] ?? 0) > (work[r] ?? 0)) {
+                const t = work[l] ?? 0;
+                work[l] = work[r] ?? 0;
+                work[r] = t;
                 swaps += 1;
                 swappedFlag = true;
-                if (budget > 0) {
+                if (budget > 0 && (l < n || r < n)) {
                     budget -= 1;
+                    const states = new Map<number, EntityState>();
+                    if (l < n) states.set(l, "swapped");
+                    if (r < n) states.set(r, "swapped");
                     yield {
                         stepNumber: step,
-                        entities: makeBars(
-                            arr,
-                            new Map<number, EntityState>([
-                                [l, "swapped"],
-                                [r, "swapped"],
-                            ]),
-                        ),
+                        entities: makeBars(view(), states),
                         edges: [],
                         description: `Circle swap symmetric pair ${l} and ${r}.`,
                         codeLineNumber: 2,
@@ -117,7 +122,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         yield {
             stepNumber: step,
             entities: makeBars(
-                arr,
+                view(),
                 new Map<number, EntityState>([
                     [0, "comparing"],
                     [arr.length - 1, "comparing"],
@@ -131,15 +136,15 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    for (let pass = 0; pass < 4; pass += 1) {
+    for (let pass = 0; pass < width * width; pass += 1) {
         swappedFlag = false;
-        yield* circle(0, arr.length - 1);
+        yield* circle(0, width - 1);
         if (!swappedFlag) break;
         if (budget > 0) {
             budget -= 1;
             yield {
                 stepNumber: step,
-                entities: makeBars(arr, new Map<number, EntityState>([[0, "highlight"]])),
+                entities: makeBars(view(), new Map<number, EntityState>([[0, "highlight"]])),
                 edges: [],
                 description: `A swap happened – another circle pass.`,
                 codeLineNumber: 3,
@@ -153,21 +158,22 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         const h = new Map<number, EntityState>([[step % Math.max(arr.length, 1), "highlight"]]);
         yield {
             stepNumber: step,
-            entities: makeBars(arr, h),
+            entities: makeBars(view(), h),
             edges: [],
-            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${arr[step % Math.max(arr.length, 1)]} into place.`,
+            description: `Scanning position ${step % Math.max(arr.length, 1)} holding value ${view()[step % Math.max(arr.length, 1)]} into place.`,
             codeLineNumber: 4,
             layout: "array",
             meta: { comparisons, swaps },
         };
         step += 1;
     }
-    arr.sort((a, b) => a - b);
     yield {
         stepNumber: step,
         entities: makeBars(
-            arr,
-            new Map<number, EntityState>(arr.map((_, i) => [i, "sorted"] as [number, EntityState])),
+            view(),
+            new Map<number, EntityState>(
+                view().map((_, i) => [i, "sorted"] as [number, EntityState]),
+            ),
         ),
         edges: [],
         description: `Sorted in ${comparisons} comparisons and ${swaps} swaps.`,

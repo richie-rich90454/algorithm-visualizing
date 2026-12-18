@@ -192,7 +192,7 @@ const module: AlgorithmModule = {
             "Knuth, The Art of Computer Programming, Vol. 3, Section 5.3.4",
         ],
         workedExample:
-            "For eight wires [9,2,7,1,8,3,6,4], the p=4 layer compares wires (0,4),(1,5),(2,6),(3,7) and swaps 9 with 4 and 7 with 3. The later p=2 and p=1 layers finish the merge, giving [1,2,3,4,6,7,8,9].",
+            "For eight wires [9,2,7,1,8,3,6,4], the p=4 layer compares wires (0,4),(1,5),(2,6),(3,7) and swaps 9 with 8 and 7 with 6. The later p=2 and p=1 layers finish the merge, giving [1,2,3,4,6,7,8,9].",
     },
     id: "pairwise-sorting-network",
     name: "Pairwise Sorting Network",
