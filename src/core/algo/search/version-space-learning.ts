@@ -186,6 +186,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             else removed.add(all.indexOf(h));
         }
         versionSpace = next;
+        const nextBoundaries = boundaries(versionSpace);
+        s = nextBoundaries.s;
+        g = nextBoundaries.g;
 
         yield emit(
             stateMap(versionSpace, removed, s, g),
@@ -195,10 +198,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             positive ? 2 : 3,
             { example: e + 1, removed: removed.size, versionSpace: versionSpace.map(key) },
         );
-
-        const nextBoundaries = boundaries(versionSpace);
-        s = nextBoundaries.s;
-        g = nextBoundaries.g;
 
         yield emit(
             stateMap(versionSpace, removed, s, g),

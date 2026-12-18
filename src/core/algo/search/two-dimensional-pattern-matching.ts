@@ -126,7 +126,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const candidatesList: Array<[number, number]> = [];
-    for (let i = 0; i < rows; i += 1) {
+    for (let i = 0; i + m <= rows; i += 1) {
         yield frame(
             new Map(),
             `Row ${i}: scanning columns for the pattern's first row "${pattern[0]}".`,

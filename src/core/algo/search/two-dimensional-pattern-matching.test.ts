@@ -82,6 +82,7 @@ describe("Two-Dimensional Pattern Matching", () => {
             { text: ["ABCDE"], pattern: ["CD"] },
             { text: ["ABC", "DEF", "GHI"], pattern: ["XYZ"] },
             { text: ["ab", "ab"], pattern: ["ab", "ab"] },
+            { text: ["AB"], pattern: ["A", " "] },
         ];
         for (const grid of cases) {
             const frames = collect(grid);

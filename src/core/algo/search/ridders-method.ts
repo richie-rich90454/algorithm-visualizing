@@ -132,7 +132,6 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (!Number.isFinite(x) || x < a || x > b) {
             x = xm;
         }
-        evaluations += 1;
         yield frame(
             xm,
             x,

@@ -325,9 +325,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     yield frame(
         7,
-        `Done: windows ${tasks.map((task) => `${task.name}[${task.est},${task.lst}]`).join(" ")} after ${tightened} tightening(s).`,
+        `Done: windows ${tasks.map((task) => `${task.name}[${task.est},${task.lst}]`).join(" ")} after ${tightened} tightening(s); no infeasibility proved, so feasibility is undecided.`,
         new Map(),
-        { feasible: true },
+        { undecided: true },
     );
 }
 

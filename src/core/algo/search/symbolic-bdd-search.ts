@@ -276,7 +276,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         for (let bit = 0; bit < BITS; bit += 1) image = bdd.exists(image, bit);
         yield emit(
             before,
-            statesOf(image),
+            [],
             `Quantify away the current bits: the image over next bits has ${bdd.nodeCount()} BDD nodes.`,
             3,
             { iteration },

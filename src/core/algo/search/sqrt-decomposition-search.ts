@@ -90,8 +90,14 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         meta: { comparisons, target, block },
     };
     step += 1;
+    const frameBudget = 400;
+    let capped = false;
     let candidate = 0;
-    for (let b = 0; b * block < arr.length && step < 9; b += 1) {
+    for (let b = 0; b * block < arr.length; b += 1) {
+        if (step >= frameBudget) {
+            capped = true;
+            break;
+        }
         const last = Math.min((b + 1) * block - 1, arr.length - 1);
         const lastVal = arr[last] as number;
         comparisons += 1;
@@ -135,34 +141,53 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         };
         step += 1;
     }
-    const start = candidate * block;
-    const end = Math.min(start + block - 1, arr.length - 1);
-    for (let i = start; i <= end && step < 13; i += 1) {
-        const v = arr[i] as number;
-        comparisons += 1;
-        const hit = v === target;
-        yield {
-            stepNumber: step,
-            entities: makeBars(arr, new Map([[i, "comparing"]])),
-            edges: [],
-            description: `Scanning block ${candidate} [${start}..${end}]: ${v} at index ${i} ${hit ? "equals" : "is not"} ${target}.`,
-            codeLineNumber: 4,
-            layout: "array",
-            meta: { comparisons, target },
-        };
-        step += 1;
-        if (hit) break;
+    let foundIndex = -1;
+    if (!capped) {
+        const start = candidate * block;
+        const end = Math.min(start + block - 1, arr.length - 1);
+        for (let i = start; i <= end; i += 1) {
+            if (step >= frameBudget) {
+                capped = true;
+                break;
+            }
+            const v = arr[i] as number;
+            comparisons += 1;
+            const hit = v === target;
+            yield {
+                stepNumber: step,
+                entities: makeBars(arr, new Map([[i, "comparing"]])),
+                edges: [],
+                description: `Scanning block ${candidate} [${start}..${end}]: ${v} at index ${i} ${hit ? "equals" : "is not"} ${target}.`,
+                codeLineNumber: 4,
+                layout: "array",
+                meta: { comparisons, target },
+            };
+            step += 1;
+            if (hit) {
+                foundIndex = i;
+                break;
+            }
+        }
     }
-    const verified = arr.indexOf(target);
-    if (verified >= 0) {
+    if (foundIndex >= 0) {
         yield {
             stepNumber: step,
-            entities: makeBars(arr, new Map([[verified, "sorted"]])),
+            entities: makeBars(arr, new Map([[foundIndex, "sorted"]])),
             edges: [],
-            description: `Found ${target} at index ${verified} after ${comparisons} comparisons.`,
+            description: `Found ${target} at index ${foundIndex} after ${comparisons} comparisons.`,
             codeLineNumber: 5,
             layout: "array",
-            meta: { comparisons, target, foundIndex: verified },
+            meta: { comparisons, target, foundIndex },
+        };
+    } else if (capped) {
+        yield {
+            stepNumber: step,
+            entities: makeBars(arr),
+            edges: [],
+            description: "Stopped at the frame cap before the search finished: undecided.",
+            codeLineNumber: 5,
+            layout: "array",
+            meta: { comparisons, target, undecided: true },
         };
     } else {
         yield {
