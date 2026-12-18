@@ -79,4 +79,11 @@ describe("Hopfield Network", () => {
         expect(count).toBeGreaterThanOrEqual(input.steps + 2);
         expect(generator.next().done).toBe(true);
     });
+
+    it("stops at the first converged sweep", () => {
+        const frames = [...mod.run({ patterns: [[1, 1]], probe: [1, 1], steps: 10 })];
+        const stops = frames.filter((frame) => frame.codeLineNumber === 6);
+        expect(stops).toHaveLength(1);
+        expect(stops[0]?.meta["converged"]).toBe(true);
+    });
 });

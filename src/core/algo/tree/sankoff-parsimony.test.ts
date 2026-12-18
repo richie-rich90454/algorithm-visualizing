@@ -131,4 +131,10 @@ describe("Sankoff Parsimony", () => {
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });
+
+    it("terminates on a cyclic parent map", () => {
+        const frames = [...mod.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })];
+        expect(frames.length).toBeGreaterThan(0);
+        expect(typeof frames[frames.length - 1]?.meta["score"]).toBe("number");
+    });
 });

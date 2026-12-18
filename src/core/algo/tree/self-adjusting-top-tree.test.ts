@@ -32,7 +32,12 @@ describe("Self-Adjusting Top Tree", () => {
     it("matches a brute-force path scan on random operation sequences", () => {
         for (let trial = 0; trial < 10; trial += 1) {
             const path = ["A", "B", "C", "D", "E"];
-            const weights = [1 + Math.floor(Math.random() * 9), 1 + Math.floor(Math.random() * 9), 1 + Math.floor(Math.random() * 9), 1 + Math.floor(Math.random() * 9)];
+            const weights = [
+                1 + Math.floor(Math.random() * 9),
+                1 + Math.floor(Math.random() * 9),
+                1 + Math.floor(Math.random() * 9),
+                1 + Math.floor(Math.random() * 9),
+            ];
             const operations: Op[] = [
                 { op: "query", a: "A", b: "E" },
                 { op: "query", a: "B", b: "D" },
@@ -75,5 +80,22 @@ describe("Self-Adjusting Top Tree", () => {
         }
         expect(count).toBeGreaterThan(1);
         expect(generator.next().done).toBe(true);
+    });
+
+    it("answers a single-edge query with that edge's own weight", () => {
+        const frames = [
+            ...mod.run({
+                path: ["A", "B", "C"],
+                weights: [5, 2],
+                operations: [
+                    { op: "query", a: "A", b: "B" },
+                    { op: "query", a: "B", b: "C" },
+                ],
+            }),
+        ];
+        const answers = frames
+            .filter((frame) => typeof frame.meta["answer"] === "number")
+            .map((frame) => Number(frame.meta["answer"]));
+        expect(answers).toEqual([5, 2]);
     });
 });

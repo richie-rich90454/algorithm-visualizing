@@ -117,6 +117,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const cost = new Map<string, Map<string, number>>();
     const postorder: string[] = [];
+    const seen = new Set<string>();
     const stack: Array<{ node: string; expanded: boolean }> = [
         { node: root as string, expanded: false },
     ];
@@ -125,6 +126,8 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (frame.expanded) {
             postorder.push(frame.node);
         } else {
+            if (seen.has(frame.node)) continue;
+            seen.add(frame.node);
             stack.push({ node: frame.node, expanded: true });
             for (const child of [...(children.get(frame.node) ?? [])].reverse()) {
                 stack.push({ node: child, expanded: false });
@@ -133,7 +136,9 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     }
 
     const rowText = (row: Map<string, number>): string =>
-        states.map((s) => `${s}:${Number.isFinite(row.get(s) ?? INF) ? row.get(s) : "∞"}`).join(" ");
+        states
+            .map((s) => `${s}:${Number.isFinite(row.get(s) ?? INF) ? row.get(s) : "∞"}`)
+            .join(" ");
 
     for (const node of postorder) {
         stateOf.set(`node-${node}`, "comparing");
@@ -195,10 +200,13 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     const preorder: string[] = [];
     const queue: string[] = [root as string];
+    const reached = new Set<string>([root as string]);
     while (queue.length > 0) {
         const node = queue.shift() as string;
         preorder.push(node);
         for (const child of children.get(node) ?? []) {
+            if (reached.has(child)) continue;
+            reached.add(child);
             queue.push(child);
         }
     }

@@ -113,6 +113,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         iterations,
     );
     const initial = weights.map((w) => quantProject(w, min, step, levels));
+    const initialAux = initial.map((v) => softThreshold(v, lambda / Math.max(1e-12, beta)));
 
     let stepNo = 0;
     yield {
@@ -179,14 +180,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     yield {
         stepNumber: stepNo,
         entities: bars(
-            initial,
-            initial.map(() => "comparing"),
+            initialAux,
+            initialAux.map(() => "comparing"),
         ),
         edges: [],
         description: `Soft-threshold the grid values with lambda ${lambda} and beta ${beta} to form the auxiliary variable.`,
         codeLineNumber: 3,
         layout: "array",
-        meta: { phase: "threshold", bits, lambda, beta, levels, step, reconstruction: initial },
+        meta: {
+            phase: "threshold",
+            bits,
+            lambda,
+            beta,
+            levels,
+            step,
+            reconstruction: initial,
+            aux: initialAux,
+        },
     };
     stepNo += 1;
 

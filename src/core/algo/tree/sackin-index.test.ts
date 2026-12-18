@@ -96,4 +96,11 @@ describe("Sackin Index", () => {
         expect(count).toBeGreaterThan(0);
         expect(generator.next().done).toBe(true);
     });
+
+    it("terminates on a cyclic parent map", () => {
+        const frames = [...mod.run({ parentMap: { A: "B", B: "A" }, ids: ["A", "B"] })];
+        checkFrames(frames);
+        expect(frames.length).toBeGreaterThan(0);
+        expect(Number.isFinite(Number(frames[frames.length - 1]?.meta["sackin"]))).toBe(true);
+    });
 });

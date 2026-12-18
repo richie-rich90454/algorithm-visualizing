@@ -38,13 +38,7 @@
  *     which matches the fact that SPR distance is NP-hard.
  */
 
-import type {
-    AlgorithmModule,
-    MetaValue,
-    VisualEdge,
-    VisualEntity,
-    VisualFrame,
-} from "@/types";
+import type { AlgorithmModule, MetaValue, VisualEdge, VisualEntity, VisualFrame } from "@/types";
 import { makeTreeEdges, makeTreeNodes } from "./tree-util";
 
 interface TreeSpec {
@@ -184,7 +178,10 @@ function canonical(tree: Tree): string {
         if (children.length === 0) {
             return (adj.get(v)?.length ?? 0) <= 1 ? `L(${v})` : "()";
         }
-        return `(${children.map((w) => encode(w, v)).sort().join("")})`;
+        return `(${children
+            .map((w) => encode(w, v))
+            .sort()
+            .join("")})`;
     };
 
     if (centers.length === 1) {
@@ -298,7 +295,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     ): VisualFrame => {
         const { entities, edges } = display(tree);
         for (const entity of entities) {
-            entity.state = final ? "sorted" : entity.id === entities[0]?.id ? "active" : "unvisited";
+            entity.state = final
+                ? "sorted"
+                : entity.id === entities[0]?.id
+                  ? "active"
+                  : "unvisited";
         }
         return {
             stepNumber: step++,
@@ -344,8 +345,11 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
     let level = -1;
     let dequeued = 0;
     let enqueued = 0;
+    let expansions = 0;
     const DEQUEUE_FRAMES = 40;
     const ENQUEUE_FRAMES = 40;
+    // shortcut: a fixed expansion cap keeps the exponential SPR search bounded, raise it for larger trees.
+    const EXPANSION_LIMIT = 1000;
 
     while (queue.length > 0 && found === null) {
         const key = queue.shift();
@@ -356,14 +360,23 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
         if (entry === undefined) {
             continue;
         }
+        if (expansions >= EXPANSION_LIMIT) {
+            break;
+        }
+        expansions += 1;
 
         if (entry.distance !== level) {
             level = entry.distance;
-            yield snap(entry.tree, `Breadth-first layer ${level}: ${queue.length + 1} tree(s) queued.`, 3, {
-                distance: level,
-                frontier: queue.length + 1,
-                visited: visited.size,
-            });
+            yield snap(
+                entry.tree,
+                `Breadth-first layer ${level}: ${queue.length + 1} tree(s) queued.`,
+                3,
+                {
+                    distance: level,
+                    frontier: queue.length + 1,
+                    visited: visited.size,
+                },
+            );
         }
 
         if (dequeued < DEQUEUE_FRAMES) {

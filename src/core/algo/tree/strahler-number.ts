@@ -84,6 +84,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
 
     // Iterative post-order: children are finished before their parent.
     const postorder: string[] = [];
+    const seen = new Set<string>();
     const stack: Array<{ id: string; expanded: boolean }> = [{ id: root, expanded: false }];
     while (stack.length > 0) {
         const entry = stack.pop();
@@ -94,6 +95,10 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             postorder.push(entry.id);
             continue;
         }
+        if (seen.has(entry.id)) {
+            continue;
+        }
+        seen.add(entry.id);
         stack.push({ id: entry.id, expanded: true });
         const kids = children.get(entry.id) ?? [];
         for (let i = kids.length - 1; i >= 0; i -= 1) {

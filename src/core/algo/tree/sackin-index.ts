@@ -145,6 +145,7 @@ function* run(input: unknown): Generator<VisualFrame, void, unknown> {
             );
         } else {
             for (const kid of kids) {
+                if (depth.has(kid)) continue;
                 depth.set(kid, currentDepth + 1);
                 queue.push(kid);
                 const kidNode = nodeById.get(`node-${kid}`);
